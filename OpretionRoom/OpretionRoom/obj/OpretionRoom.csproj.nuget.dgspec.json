@@ -1,25 +1,27 @@
 {
   "format": 1,
   "restore": {
-    "E:\\phase1-database-sbe_database_spring25_team07\\OpretionRoom\\OpretionRoom\\OpretionRoom.csproj": {}
+    "C:\\Users\\0001\\Desktop\\phase1-database-sbe_database_spring25_team07\\OpretionRoom\\OpretionRoom\\OpretionRoom.csproj": {}
   },
   "projects": {
-    "E:\\phase1-database-sbe_database_spring25_team07\\OpretionRoom\\OpretionRoom\\OpretionRoom.csproj": {
+    "C:\\Users\\0001\\Desktop\\phase1-database-sbe_database_spring25_team07\\OpretionRoom\\OpretionRoom\\OpretionRoom.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "E:\\phase1-database-sbe_database_spring25_team07\\OpretionRoom\\OpretionRoom\\OpretionRoom.csproj",
+        "projectUniqueName": "C:\\Users\\0001\\Desktop\\phase1-database-sbe_database_spring25_team07\\OpretionRoom\\OpretionRoom\\OpretionRoom.csproj",
         "projectName": "OpretionRoom",
-        "projectPath": "E:\\phase1-database-sbe_database_spring25_team07\\OpretionRoom\\OpretionRoom\\OpretionRoom.csproj",
-        "packagesPath": "C:\\Users\\ahmed\\.nuget\\packages\\",
-        "outputPath": "E:\\phase1-database-sbe_database_spring25_team07\\OpretionRoom\\OpretionRoom\\obj\\",
+        "projectPath": "C:\\Users\\0001\\Desktop\\phase1-database-sbe_database_spring25_team07\\OpretionRoom\\OpretionRoom\\OpretionRoom.csproj",
+        "packagesPath": "C:\\Users\\0001\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\0001\\Desktop\\phase1-database-sbe_database_spring25_team07\\OpretionRoom\\OpretionRoom\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\ahmed\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\0001\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
         "originalTargetFrameworks": [
           "net9.0"
         ],
         "sources": {
+          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
@@ -62,7 +64,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Users\\ahmed\\.dotnet\\sdk\\9.0.200/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Users\\0001\\.dotnet\\sdk\\9.0.200/PortableRuntimeIdentifierGraph.json"
         }
       }
     }
