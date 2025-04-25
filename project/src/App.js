@@ -1,23 +1,16 @@
-
 import './App.css';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import LogInPage from './pages/LogInPage';
 
 function App() {
   return (
-    <div className="App">
-      <header className="App-header">
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
+    <Router>
+      <Routes>
+        <Route path="/" element={<LogInPage />} />
+        <Route path="/doctor-register" element={<div>Doctor Registration Page (Not created yet)</div>} />
+        <Route path="/patient-register" element={<div>Patient Registration Page (Not created yet)</div>} />
+      </Routes>
+    </Router>
   );
 }
 
