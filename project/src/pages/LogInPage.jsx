@@ -2,7 +2,7 @@
 import React from 'react';
 import Card from '../components/Card.tsx';
 import LoginForm from '../components/Loginform.tsx';
-import './LogInPage.css';
+import './authPage.css';
 
 
 const LogInPage = () => {
