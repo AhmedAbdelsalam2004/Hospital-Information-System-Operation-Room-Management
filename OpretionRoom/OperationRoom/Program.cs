@@ -24,10 +24,8 @@ app.MapControllerRoute(
         name: "default",
         pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
-//abcdefghijklmnopqrstuvwxyz
-//abcdefghijklmnopqrstuvwxyz
-//abcdefghijklmnopqrstuvwxyz
+
 // f*** github 
-// f*** github 
+
 
 app.Run();

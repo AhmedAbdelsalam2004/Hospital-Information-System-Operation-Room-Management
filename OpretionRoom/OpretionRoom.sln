@@ -1,6 +1,6 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpretionRoom", "OpretionRoom\OpretionRoom.csproj", "{8CA803FA-67D3-48D7-9961-2584EE784E07}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OperationRoom", "OperationRoom\OperationRoom.csproj", "{8CA803FA-67D3-48D7-9961-2584EE784E07}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
