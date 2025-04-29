@@ -1,25 +1,27 @@
 {
   "format": 1,
   "restore": {
-    "E:\\phase1-database-sbe_database_spring25_team07\\operationRoom\\operationRoom.csproj": {}
+    "C:\\Users\\0001\\Desktop\\phase1-database-sbe_database_spring25_team07\\operationRoom\\operationRoom.csproj": {}
   },
   "projects": {
-    "E:\\phase1-database-sbe_database_spring25_team07\\operationRoom\\operationRoom.csproj": {
+    "C:\\Users\\0001\\Desktop\\phase1-database-sbe_database_spring25_team07\\operationRoom\\operationRoom.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "E:\\phase1-database-sbe_database_spring25_team07\\operationRoom\\operationRoom.csproj",
+        "projectUniqueName": "C:\\Users\\0001\\Desktop\\phase1-database-sbe_database_spring25_team07\\operationRoom\\operationRoom.csproj",
         "projectName": "operationRoom",
-        "projectPath": "E:\\phase1-database-sbe_database_spring25_team07\\operationRoom\\operationRoom.csproj",
-        "packagesPath": "C:\\Users\\ahmed\\.nuget\\packages\\",
-        "outputPath": "E:\\phase1-database-sbe_database_spring25_team07\\operationRoom\\obj\\",
+        "projectPath": "C:\\Users\\0001\\Desktop\\phase1-database-sbe_database_spring25_team07\\operationRoom\\operationRoom.csproj",
+        "packagesPath": "C:\\Users\\0001\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\0001\\Desktop\\phase1-database-sbe_database_spring25_team07\\operationRoom\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\ahmed\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\0001\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
         "originalTargetFrameworks": [
           "net9.0"
         ],
         "sources": {
+          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
@@ -36,13 +38,33 @@
         "restoreAuditProperties": {
           "enableAudit": "true",
           "auditLevel": "low",
-          "auditMode": "all"
+          "auditMode": "direct"
         },
         "SdkAnalysisLevel": "9.0.200"
       },
       "frameworks": {
         "net9.0": {
           "targetAlias": "net9.0",
+          "dependencies": {
+            "Microsoft.AspNetCore.Identity.EntityFrameworkCore": {
+              "target": "Package",
+              "version": "[9.0.4, )"
+            },
+            "Microsoft.EntityFrameworkCore": {
+              "target": "Package",
+              "version": "[9.0.4, )"
+            },
+            "Microsoft.EntityFrameworkCore.Design": {
+              "include": "Runtime, Build, Native, ContentFiles, Analyzers, BuildTransitive",
+              "suppressParent": "All",
+              "target": "Package",
+              "version": "[9.0.4, )"
+            },
+            "Npgsql.EntityFrameworkCore.PostgreSQL": {
+              "target": "Package",
+              "version": "[9.0.4, )"
+            }
+          },
           "imports": [
             "net461",
             "net462",
@@ -54,12 +76,6 @@
           ],
           "assetTargetFallback": true,
           "warn": true,
-          "downloadDependencies": [
-            {
-              "name": "Microsoft.Net.Sdk.Compilers.Toolset",
-              "version": "[9.0.200, 9.0.200]"
-            }
-          ],
           "frameworkReferences": {
             "Microsoft.AspNetCore.App": {
               "privateAssets": "none"
@@ -68,7 +84,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Users\\ahmed\\.dotnet\\sdk\\9.0.200/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.203/PortableRuntimeIdentifierGraph.json"
         }
       }
     }
