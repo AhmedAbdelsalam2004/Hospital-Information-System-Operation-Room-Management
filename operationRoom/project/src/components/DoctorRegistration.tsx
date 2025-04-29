@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import './DoctorRegistration.css';
+import './Registration.css';
 import doctorIcon from '../assets/doctor-icon.png';
 
 const DoctorRegistration = () => {
