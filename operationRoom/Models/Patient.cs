@@ -7,9 +7,9 @@ public partial class Patient
 {
     public int Id { get; set; }
 
-    public string? ChroincDiseases { get; set; }
+    public string? Chroincdiseases { get; set; }
 
-    public string BloodGroup { get; set; } = null!;
+    public string Bloodgroup { get; set; } = null!;
 
     public bool Insurance { get; set; }
 

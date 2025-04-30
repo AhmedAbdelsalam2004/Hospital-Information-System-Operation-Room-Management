@@ -252,23 +252,21 @@ public partial class OpretionRoomContext : DbContext
 
         modelBuilder.Entity<Nursedepartment>(entity =>
         {
-            entity.HasKey(e => e.Nid).HasName("nursedepartment_pkey");
+            entity
+                .HasNoKey()
+                .ToTable("nursedepartment");
 
-            entity.ToTable("nursedepartment");
-
-            entity.Property(e => e.Nid)
-                .ValueGeneratedNever()
-                .HasColumnName("nid");
             entity.Property(e => e.Dnumber).HasColumnName("dnumber");
+            entity.Property(e => e.Nid).HasColumnName("nid");
             entity.Property(e => e.Startworkingdate).HasColumnName("startworkingdate");
 
-            entity.HasOne(d => d.DnumberNavigation).WithMany(p => p.Nursedepartments)
+            entity.HasOne(d => d.DnumberNavigation).WithMany()
                 .HasForeignKey(d => d.Dnumber)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("nursedepartment_dnumber_fkey");
 
-            entity.HasOne(d => d.NidNavigation).WithOne(p => p.Nursedepartment)
-                .HasForeignKey<Nursedepartment>(d => d.Nid)
+            entity.HasOne(d => d.NidNavigation).WithMany()
+                .HasForeignKey(d => d.Nid)
                 .HasConstraintName("nursedepartment_nid_fkey");
         });
 
@@ -332,10 +330,10 @@ public partial class OpretionRoomContext : DbContext
             entity.Property(e => e.Id)
                 .ValueGeneratedNever()
                 .HasColumnName("id");
-            entity.Property(e => e.BloodGroup)
+            entity.Property(e => e.Bloodgroup)
                 .HasMaxLength(3)
-                .HasColumnName("bloodGroup");
-            entity.Property(e => e.ChroincDiseases).HasColumnName("chroincDiseases");
+                .HasColumnName("bloodgroup");
+            entity.Property(e => e.Chroincdiseases).HasColumnName("chroincdiseases");
             entity.Property(e => e.Insurance).HasColumnName("insurance");
             entity.Property(e => e.Smoker).HasColumnName("smoker");
 
@@ -388,18 +386,23 @@ public partial class OpretionRoomContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("User_pkey");
 
-            entity.ToTable("User");
+            entity.ToTable("users");
 
             entity.HasIndex(e => e.Email, "User_Email_key").IsUnique();
 
             entity.HasIndex(e => e.Ssn, "User_ssn_key").IsUnique();
 
-            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.Id)
+                .HasDefaultValueSql("nextval('\"User_id_seq\"'::regclass)")
+                .HasColumnName("id");
             entity.Property(e => e.Address).HasColumnName("address");
             entity.Property(e => e.Birthdate).HasColumnName("birthdate");
+            entity.Property(e => e.Email).HasColumnName("email");
+            entity.Property(e => e.Fname).HasColumnName("fname");
             entity.Property(e => e.Gender)
                 .HasMaxLength(1)
                 .HasColumnName("gender");
+            entity.Property(e => e.Lname).HasColumnName("lname");
             entity.Property(e => e.Password).HasColumnName("password");
             entity.Property(e => e.Ssn)
                 .HasMaxLength(14)
@@ -407,9 +410,9 @@ public partial class OpretionRoomContext : DbContext
             entity.Property(e => e.Status)
                 .HasMaxLength(1)
                 .HasColumnName("status");
-            entity.Property(e => e.UserType)
+            entity.Property(e => e.Usertype)
                 .HasMaxLength(10)
-                .HasColumnName("userType");
+                .HasColumnName("usertype");
 
             entity.HasOne(d => d.IdNavigation).WithOne(p => p.InverseIdNavigation)
                 .HasForeignKey<User>(d => d.Id)

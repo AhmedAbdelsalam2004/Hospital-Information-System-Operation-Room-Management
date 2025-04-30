@@ -7,7 +7,7 @@ public partial class Nursedepartment
 {
     public int? Dnumber { get; set; }
 
-    public int Nid { get; set; } 
+    public int Nid { get; set; }
 
     public DateOnly? Startworkingdate { get; set; }
 

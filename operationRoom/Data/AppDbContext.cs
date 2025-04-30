@@ -5,11 +5,12 @@ using operationRoom.Models;
 
 namespace operationRoom.Data;
 
-public class AppDbContext : IdentityDbContext<User>
+public class AppDbContext : DbContext
 {
     public AppDbContext(DbContextOptions options) : base(options)
     {
         
     }
+    public DbSet<User> User { get; set; }
     
 }

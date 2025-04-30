@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace operationRoom.Models;
 
-public partial class User : IdentityUser
+public partial class User 
 {
     public int Id { get; set; }
 
@@ -26,7 +26,7 @@ public partial class User : IdentityUser
 
     public string? Address { get; set; }
 
-    public string UserType { get; set; } = null!;
+    public string Usertype { get; set; } = null!;
 
     public virtual Doctor? Doctor { get; set; }
 

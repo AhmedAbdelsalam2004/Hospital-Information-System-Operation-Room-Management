@@ -23,7 +23,5 @@ public partial class Nurse
 
     public char? Status { get; set; }
 
-    public virtual Nursedepartment? Nursedepartment { get; set; }
-
     public virtual ICollection<Operation> Operations { get; set; } = new List<Operation>();
 }

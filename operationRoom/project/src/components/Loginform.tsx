@@ -10,10 +10,33 @@ const LoginForm = () => {
   const [selectedUserType, setSelectedUserType] = useState(null);
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log('Login attempt with:', { email, password });
+
+    try {
+      const response = await fetch('http://localhost:5267/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json', // Change to JSON
+        },
+        body: JSON.stringify({  // Send data as JSON
+          email: email,
+          password: password
+        })
+      });
+
+      if (response.redirected) {
+        // Handle redirect to /main
+        window.location.href = response.url;
+      } else {
+        const result = await response.json();
+        console.log('Login result:', result);
+      }
+    } catch (error) {
+      console.error('Login error:', error);
+    }
   };
+
 
   const selectDoctor = () => {
     setSelectedUserType('doctor');
