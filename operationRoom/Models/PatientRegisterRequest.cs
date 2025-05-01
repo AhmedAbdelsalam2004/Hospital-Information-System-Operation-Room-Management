@@ -38,6 +38,9 @@ public class PatientRegisterRequest
 
     [Required(ErrorMessage = "Birth day is required")]
     public string BirthDay { get; set; }
+    
+    [Required(ErrorMessage = "ssn is required")]
+    public string ssn { get; set; }
 
     [Required(ErrorMessage = "Insurance information is required")]
     public string Insurance { get; set; }

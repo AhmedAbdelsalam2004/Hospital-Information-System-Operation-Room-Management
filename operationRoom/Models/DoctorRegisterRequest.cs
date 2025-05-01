@@ -35,6 +35,9 @@ public class DoctorRegisterRequest
 
     [Required]
     public string BirthYear { get; set; }
+    
+    [Required]
+    public string ssn { get; set; }
 
     [Required]
     public string BirthMonth { get; set; }

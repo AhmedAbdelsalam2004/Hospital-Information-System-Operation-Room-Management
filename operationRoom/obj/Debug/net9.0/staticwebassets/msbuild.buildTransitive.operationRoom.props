@@ -1,3 +1,3 @@
 ﻿<Project>
-  <Import Project="../buildMultiTargeting/operationRoom.props" />
+  <Import Project="..\buildMultiTargeting\operationRoom.props" />
 </Project>

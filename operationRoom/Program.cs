@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore.Query.Internal;
 using Npgsql;
+using System.Text.RegularExpressions;
 
 using operationRoom.Models;
 
@@ -34,6 +35,16 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+
+ static string GetRawSSN(string formattedSSN)
+{
+    // Remove all non-digit characters
+    string digitsOnly = Regex.Replace(formattedSSN, @"\D", "");
+    // Ensure it's at most 14 characters
+    if (digitsOnly.Length > 14)
+        digitsOnly = digitsOnly.Substring(0, 14);
+    return digitsOnly;
+}
 
 app.MapPost("/login", async (LoginRequest request) =>
 {
@@ -115,14 +126,16 @@ app.MapPost("/doctor-register", async (HttpRequest request, ILogger<Program> log
 
             // Insert into users
             var userCmd = new NpgsqlCommand(
-                @"INSERT INTO users (email, password, fname, lname, address, gender, birthdate, usertype)
-                VALUES (@email, @password, @fname, @lname, @address, @gender, @birthdate, 'doctor')
+                @"INSERT INTO users (email, password, fname, lname,ssn ,address, gender, birthdate, usertype)
+                VALUES (@email, @password, @fname, @lname, @ssn,@address, @gender, @birthdate, 'doctor')
                 RETURNING id;", conn, transaction);
 
             userCmd.Parameters.AddWithValue("email", form.Email);
             userCmd.Parameters.AddWithValue("password", securePassword);
             userCmd.Parameters.AddWithValue("fname", form.FirstName);
             userCmd.Parameters.AddWithValue("lname", form.LastName);
+            string rawSSN = GetRawSSN(form.ssn);
+            userCmd.Parameters.AddWithValue("ssn", rawSSN);
             userCmd.Parameters.AddWithValue("address", form.Address);
             userCmd.Parameters.AddWithValue("gender", form.Gender);
             var birthdate = $"{form.BirthYear}-{form.BirthMonth.PadLeft(2, '0')}-{form.BirthDay.PadLeft(2, '0')}";
@@ -237,9 +250,9 @@ app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> lo
             // Insert into users table
             var userCmd = new NpgsqlCommand(
                 @"INSERT INTO users 
-                    (email, password, fname, lname, address, gender, birthdate, status, usertype)
+                    (email, password, fname, lname, ssn,address, gender, birthdate, status, usertype)
                   VALUES 
-                    (@email, @password, @fname, @lname, @address, @gender, @birthdate, @maritalStatus, 'patient')
+                    (@email, @password, @fname, @lname, @ssn,@address, @gender, @birthdate, @maritalStatus, 'patient')
                   RETURNING id;",
                 conn, 
                 transaction);
@@ -249,6 +262,8 @@ app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> lo
             userCmd.Parameters.AddWithValue("password", securePassword); 
             userCmd.Parameters.AddWithValue("fname", form.FirstName);
             userCmd.Parameters.AddWithValue("lname", form.LastName);
+            string rawSSN = GetRawSSN(form.ssn);
+            userCmd.Parameters.AddWithValue("ssn", rawSSN);
             userCmd.Parameters.AddWithValue("address", form.Address);
             userCmd.Parameters.AddWithValue("gender", form.Gender);
             userCmd.Parameters.AddWithValue("maritalStatus", form.MaritalStatus);

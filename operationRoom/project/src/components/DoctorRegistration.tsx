@@ -63,7 +63,7 @@ const DoctorRegistration = () => {
     try {
       const response = await axios.post('http://localhost:5267/doctor-register', formData);
       alert('Registration successful!');
-      navigate('/LoginPage');
+      navigate('/');
     } catch (err) {
       alert('Registration failed: ' + (err.response?.data?.message || err.message));
     }
