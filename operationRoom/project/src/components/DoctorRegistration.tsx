@@ -122,7 +122,7 @@ const DoctorRegistration = () => {
               type="password"
               id="password"
               name="password"
-              placeholder="Password"
+              placeholder="Must be at least 8 characters long"
               value={formData.password}
               onChange={handleChange}
               required
