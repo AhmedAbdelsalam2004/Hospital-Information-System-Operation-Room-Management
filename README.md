@@ -1,1 +1,45 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/GZ21lnOq)
+
+
+| Name | ID |
+| --- | --- |
+| Ahmed Ahmed Mokhtar  | 9230119 |
+| Ahmed Mohamed Abdelsalam | 9230175 |
+| Osama Magdy Ali | 9230206 |
+| Amira Yasser Mohamed  | 9230248 |
+| Menna Allah khalifa  | 9231071 |
+
+## Phase 1 Overview
+
+In this phase, we focused on:
+
+- Designing the **database schema** for the selected department.
+- Implementing the **login**, **registration**, and **profile** pages for patients.
+
+## Features Implemented
+
+### Database Design
+
+- A normalized relational schema for managing patient records and user authentication.
+- Includes entities like:
+    - `Patient`
+    - `Users`
+    - `Operation`
+- ER Diagram and SQL schema files
+
+### Pages
+
+We used React.js in front to make:
+
+- **Login Page** – Allows registered patients and doctors to securely log in.
+
+![login.png](login.png)
+
+- **Doctor Register Page** – Enables new Doctors to sign up with validation and hashing
+
+![DoctorRegister.jpeg](DoctorRegister.jpeg)
+
+- **Patient Register Page** – Enables new Patient to sign up with validation and hashing
+
+![PatientRegister.jpeg](PatientRegister.jpeg)
+
+- **Profile Page** – Displays patient details fetched from the database
