@@ -1,0 +1,189 @@
+import React, { useState } from "react";
+import "./PatientProfile.css";
+import NavBar from "./NavBar.jsx";
+
+function PatientProfile() {
+  const [patientData, setPatientData] = useState({
+    name: "",
+    ID: "",
+    gender: "",
+    bloodGroup: "",
+    dateOfBirth: "",
+    insurance: "",
+    phoneNumber: "",
+    emailAddress: "",
+    address: "",
+  });
+
+  const [isEditing, setIsEditing] = useState(false);
+
+  function HandleEdit() {
+    setIsEditing(!isEditing);
+  }
+
+  return (
+    <div className="profile-container">
+      <NavBar />
+
+      <main className="profile-main">
+        <section className="profile-info">
+          <div className="profile-image">
+            <div className="image-placeholder" />
+            <a href="#">Change Photo</a>
+          </div>
+
+          <div className="profile-details">
+            <div className="row">
+              <label>Name:</label>
+              {isEditing ? (
+                <input
+                  type="text"
+                  value={patientData.name}
+                  onChange={(e) =>
+                    setPatientData({ ...patientData, name: e.target.value })
+                  }
+                />
+              ) : (
+                <input disabled value={patientData.name} />
+              )}
+              <label>ID:</label>
+              <input disabled value={patientData.ID} />
+            </div>
+            <div className="row">
+              <label>Gender:</label>
+              {isEditing ? (
+                <select
+                  value={patientData.gender}
+                  onChange={(e) =>
+                    setPatientData({ ...patientData, gender: e.target.value })
+                  }
+                  style={{
+                    width: "220px",
+                    padding: "8px",
+                    border: "1px solid #e0e0e0",
+                    backgroundColor: "white",
+                    marginRight: "67.5px",
+                  }}
+                >
+                  <option value="">Select gender</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                </select>
+              ) : (
+                <input disabled value={patientData.gender} />
+              )}
+
+              <label>Blood Group:</label>
+              {isEditing ? (
+                <input
+                  type="text"
+                  value={patientData.bloodGroup}
+                  onChange={(e) =>
+                    setPatientData({
+                      ...patientData,
+                      bloodGroup: e.target.value,
+                    })
+                  }
+                />
+              ) : (
+                <input disabled value={patientData.bloodGroup} />
+              )}
+            </div>
+            <div className="row">
+              <label>Date of Birth:</label>
+              {isEditing ? (
+                <input
+                  type="date"
+                  value={patientData.dateOfBirth}
+                  onChange={(e) =>
+                    setPatientData({
+                      ...patientData,
+                      dateOfBirth: e.target.value,
+                    })
+                  }
+                />
+              ) : (
+                <input disabled value={patientData.dateOfBirth} />
+              )}
+              <label>Insurance:</label>
+              {isEditing ? (
+                <input
+                  type="text"
+                  value={patientData.insurance}
+                  onChange={(e) =>
+                    setPatientData({
+                      ...patientData,
+                      insurance: e.target.value,
+                    })
+                  }
+                />
+              ) : (
+                <input disabled value={patientData.insurance} />
+              )}
+            </div>
+          </div>
+        </section>
+
+        <hr />
+
+        <section className="contact-details">
+          <h3>Contact Details:</h3>
+          <div className="row">
+            <label>Phone Number:</label>
+            {isEditing ? (
+              <input
+                type="text"
+                value={patientData.phoneNumber}
+                onChange={(e) =>
+                  setPatientData({
+                    ...patientData,
+                    phoneNumber: e.target.value,
+                  })
+                }
+              />
+            ) : (
+              <input disabled value={patientData.phoneNumber} />
+            )}
+          </div>
+          <div className="row">
+            <label>Email address:</label>
+            {isEditing ? (
+              <input
+                type="email"
+                value={patientData.emailAddress}
+                onChange={(e) =>
+                  setPatientData({
+                    ...patientData,
+                    emailAddress: e.target.value,
+                  })
+                }
+              />
+            ) : (
+              <input disabled value={patientData.emailAddress} />
+            )}
+          </div>
+          <div className="row">
+            <label>Address:</label>
+            {isEditing ? (
+              <input
+                type="text"
+                value={patientData.address}
+                onChange={(e) =>
+                  setPatientData({ ...patientData, address: e.target.value })
+                }
+              />
+            ) : (
+              <input disabled value={patientData.address} />
+            )}
+          </div>
+
+          <button className="edit-button" onClick={HandleEdit}>
+            {isEditing ? "Save Changes" : "Edit profile"}
+          </button>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+export default PatientProfile;
