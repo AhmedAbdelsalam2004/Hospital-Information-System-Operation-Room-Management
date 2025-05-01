@@ -1,10 +1,10 @@
-# README.md
+
 
 | Name | ID |
 | --- | --- |
 | Ahmed Ahmed Mokhtar  | 9230119 |
 | Ahmed Mohamed Abdelsalam | 9230175 |
-| Osama Magdy ALi | 9230206 |
+| Osama Magdy Ali | 9230206 |
 | Amira Yasser Mohamed  | 9230248 |
 | Menna Allah khalifa  | 9231071 |
 
@@ -32,14 +32,14 @@ In this phase, we focused on:
 
 - **Login Page** – Allows registered patients and doctors to securely log in.
 
-![Screenshot 2025-05-01 193255.png](Screenshot_2025-05-01_193255.png)
+![login.png](login.png)
 
 - **Doctor Register Page** – Enables new Doctors to sign up with validation and hashing
 
-![Screenshot_1-5-2025_193928_localhost.jpeg](Screenshot_1-5-2025_193928_localhost.jpeg)
+![DoctorRegister.jpeg](DoctorRegister.jpeg)
 
 - **Patient Register Page** – Enables new Patient to sign up with validation and hashing
 
-![Screenshot_1-5-2025_19407_localhost.jpeg](Screenshot_1-5-2025_19407_localhost.jpeg)
+![PatientRegister.jpeg](PatientRegister.jpeg)
 
 - **Profile Page** – Displays patient details fetched from the database
