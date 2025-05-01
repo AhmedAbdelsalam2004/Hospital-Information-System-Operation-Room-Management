@@ -27,12 +27,37 @@ const DoctorRegistration = () => {
     });
   };
 
-  const handleSubmit = (e) => {
+  /*const handleSubmit = (e) => {
     e.preventDefault();
     console.log('Registration data:', formData);
   
     alert('Registration successful!');
     navigate('/');
+  };*/
+
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    try {
+      const response = await fetch('http://localhost:5267/doctor-register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formData)
+      });
+
+      if (response.ok) {
+        alert('Registration successful!');
+        navigate('/');
+      } else {
+        const error = await response.json();
+        alert(error.message || 'Registration failed');
+      }
+    } catch (err) {
+      alert('An error occurred: ' + err.message);
+    }
   };
 
   const currentYear = new Date().getFullYear();
