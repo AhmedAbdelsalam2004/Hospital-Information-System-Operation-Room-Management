@@ -229,7 +229,7 @@ app.MapPost("/login", async (LoginRequest request) =>
             string.IsNullOrEmpty(form.LastName) ||
             string.IsNullOrEmpty(form.Address) ||
             string.IsNullOrEmpty(form.PhoneNumber) ||
-            string.IsNullOrEmpty(form.MaritalSatus) ||
+            string.IsNullOrEmpty(form.MaritalStatus ) ||
             string.IsNullOrEmpty(form.Gender) ||
             string.IsNullOrEmpty(form.BirthYear) ||
             string.IsNullOrEmpty(form.BirthMonth) ||
@@ -244,7 +244,7 @@ app.MapPost("/login", async (LoginRequest request) =>
         // 1. Insert into users table
         var userCmd = new NpgsqlCommand(
             @"INSERT INTO users 
-                (email, password, fname, lname, address, gender, birthdate, usertype,status)
+                (email, password, fname, lname, address, gender, birthdate,status, usertype)
               VALUES 
                 (@email, @password, @fname, @lname, @address, @gender, @birthdate,@MaritalSatus, 'patient')
               RETURNING id;",
@@ -257,7 +257,7 @@ app.MapPost("/login", async (LoginRequest request) =>
         userCmd.Parameters.AddWithValue("lname", form.LastName);
         userCmd.Parameters.AddWithValue("address", form.Address);
         userCmd.Parameters.AddWithValue("gender", form.Gender);
-        userCmd.Parameters.AddWithValue("MaritalSatus", form.MaritalSatus);
+        userCmd.Parameters.AddWithValue("MaritalSatus", form.MaritalStatus );
 
         
         var birthdate = $"{form.BirthYear}-{form.BirthMonth.PadLeft(2, '0')}-{form.BirthDay.PadLeft(2, '0')}";

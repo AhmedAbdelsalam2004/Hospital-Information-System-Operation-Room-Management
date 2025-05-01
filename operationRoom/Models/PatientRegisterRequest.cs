@@ -13,7 +13,7 @@ public class PatientRegisterRequest
     public string BirthMonth { get; set; }
     public string BirthDay { get; set; }
     public string Insurance { get; set; }
-    public string MaritalSatus { get; set; }
+    public string MaritalStatus  { get; set; }
     public string MedicalHistory { get; set; }
     public string BloodGroup { get; set; }
     
