@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import './Loginform.css';
 import doctorIcon from '../assets/doctor-icon.png';
 import patientIcon from '../assets/patient-icon.png';
@@ -8,41 +7,36 @@ import patientIcon from '../assets/patient-icon.png';
 const LoginForm = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
   const [selectedUserType, setSelectedUserType] = useState(null);
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
 
     try {
-      const response = await axios.post('http://localhost:5267/login', {
-        email: email,
-        password: password
+      const response = await fetch('http://localhost:5267/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json', // Change to JSON
+        },
+        body: JSON.stringify({  // Send data as JSON
+          email: email,
+          password: password
+        })
       });
-      
-      console.log('Login result:', response.data);
-      
-      if (response.data.redirect) {
-        navigate(response.data.redirect);
-      } else if (response.data.success) {
-        console.log('Login successful');
-        navigate('/dashboard');
+
+      if (response.redirected) {
+        // Handle redirect to /main
+        window.location.href = response.url;
+      } else {
+        const result = await response.json();
+        console.log('Login result:', result);
       }
     } catch (error) {
-      if (error.response) {
-        setError(error.response.data.message || 'Authentication failed');
-        console.error('Login error:', error.response.data);
-      } else if (error.request) {
-        setError('No response from server. Please try again later.');
-        console.error('Login error:', error.request);
-      } else {
-        setError('An error occurred. Please try again.');
-        console.error('Login error:', error.message);
-      }
+      console.error('Login error:', error);
     }
   };
+
 
   const selectDoctor = () => {
     setSelectedUserType('doctor');
@@ -63,8 +57,6 @@ const LoginForm = () => {
   return (
     <div className="login-form">
       <form onSubmit={handleSubmit}>
-        {error && <div className="error-message">{error}</div>}
-        
         <div className="form-group">
           <label htmlFor="email">Email</label>
           <input
@@ -91,6 +83,9 @@ const LoginForm = () => {
         
         <button type="submit" className="sign-in-btn">Sign In</button>
        
+        <div className="forgot-password">
+          <a href="#">Forgot password?</a>
+        </div>
         
         <div className="register-section">
           <p>You Don't have account? Register As</p>

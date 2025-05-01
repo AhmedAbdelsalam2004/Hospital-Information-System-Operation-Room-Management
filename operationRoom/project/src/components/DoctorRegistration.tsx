@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import './Registration.css';
 import doctorIcon from '../assets/doctor-icon.png';
 
@@ -9,15 +8,12 @@ const DoctorRegistration = () => {
   const [formData, setFormData] = useState({
     email: '',
     password: '',
-    confirmPassword: '',
     firstName: '',
     lastName: '',
     address: '',
     phoneNumber: '',
-    ssn: '',
     department: '',
     gender: '',
-    maritalStatus: '',
     birthYear: '',
     birthMonth: '',
     birthDay: ''
@@ -31,53 +27,51 @@ const DoctorRegistration = () => {
     });
   };
 
-  const handleSSNChange = (e) => {
-    let value = e.target.value.replace(/\D/g, '');
+  /*const handleSubmit = (e) => {
+    e.preventDefault();
+    console.log('Registration data:', formData);
+  
+    alert('Registration successful!');
+    navigate('/');
+  };*/
 
-    if (value.length > 14) {
-      value = value.slice(0, 14);
-    }
-
-    if (value.length > 9) {
-      value = `${value.slice(0, 3)}-${value.slice(3, 6)}-${value.slice(6, 9)}-${value.slice(9)}`;
-    } else if (value.length > 6) {
-      value = `${value.slice(0, 3)}-${value.slice(3, 6)}-${value.slice(6)}`;
-    } else if (value.length > 3) {
-      value = `${value.slice(0, 3)}-${value.slice(3)}`;
-    }
-
-    setFormData({
-      ...formData,
-      ssn: value
-    });
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (formData.password !== formData.confirmPassword) {
-      alert('Passwords do not match.');
-      return;
-    }
-
     try {
-      const response = await axios.post('http://localhost:5267/doctor-register', formData);
-      alert('Registration successful!');
-      navigate('/LoginPage');
+      const response = await fetch('http://localhost:5267/doctor-register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formData)
+      });
+
+      if (response.ok) {
+        alert('Registration successful!');
+        navigate('/');
+      } else {
+        const error = await response.json();
+        alert(error.message || 'Registration failed');
+      }
     } catch (err) {
-      alert('Registration failed: ' + (err.response?.data?.message || err.message));
+      alert('An error occurred: ' + err.message);
     }
   };
 
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: currentYear - 1949 }, (_, i) => currentYear - i);
+  
 
   const months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
+    'January', 'February', 'March', 'April', 'May', 'June', 
     'July', 'August', 'September', 'October', 'November', 'December'
   ];
+  
 
   const days = Array.from({ length: 31 }, (_, i) => i + 1);
+
 
   const departments = [
     'Cardiology',
@@ -101,7 +95,7 @@ const DoctorRegistration = () => {
         <div className="registration-header">
           <img src={doctorIcon} alt="Doctor" className="registration-icon" />
         </div>
-
+        
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label htmlFor="email">Email</label>
@@ -115,33 +109,20 @@ const DoctorRegistration = () => {
               required
             />
           </div>
-
+          
           <div className="form-group">
             <label htmlFor="password">Password</label>
             <input
               type="password"
               id="password"
               name="password"
-              placeholder="Password"
+              placeholder="Value"
               value={formData.password}
               onChange={handleChange}
               required
             />
           </div>
-
-          <div className="form-group">
-            <label htmlFor="confirmPassword">Confirm Password</label>
-            <input
-              type="password"
-              id="confirmPassword"
-              name="confirmPassword"
-              placeholder="Re-enter Password"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
+          
           <div className="form-row">
             <div className="form-group half">
               <label htmlFor="firstName">First Name</label>
@@ -155,21 +136,21 @@ const DoctorRegistration = () => {
                 required
               />
             </div>
-
+            
             <div className="form-group half">
               <label htmlFor="lastName">Last Name</label>
               <input
                 type="text"
                 id="lastName"
                 name="lastName"
-                placeholder="Last Name"
+                placeholder="First Name"
                 value={formData.lastName}
                 onChange={handleChange}
                 required
               />
             </div>
           </div>
-
+          
           <div className="form-row">
             <div className="form-group half">
               <label htmlFor="address">Address</label>
@@ -183,7 +164,7 @@ const DoctorRegistration = () => {
                 required
               />
             </div>
-
+            
             <div className="form-group half">
               <label htmlFor="phoneNumber">Phone Number</label>
               <input
@@ -197,20 +178,7 @@ const DoctorRegistration = () => {
               />
             </div>
           </div>
-
-          <div className="form-group">
-            <label htmlFor="ssn">Social Security Number</label>
-            <input
-              type="text"
-              id="ssn"
-              name="ssn"
-              placeholder="XXX-XXX-XXX-XXXXX"
-              value={formData.ssn}
-              onChange={handleSSNChange}
-              required
-            />
-          </div>
-
+          
           <div className="form-row">
             <div className="form-group half">
               <label htmlFor="department">Department</label>
@@ -227,7 +195,7 @@ const DoctorRegistration = () => {
                 ))}
               </select>
             </div>
-
+            
             <div className="form-group half">
               <label htmlFor="gender">Gender</label>
               <select
@@ -240,27 +208,11 @@ const DoctorRegistration = () => {
                 <option value="" disabled>Gender</option>
                 <option value="male">Male</option>
                 <option value="female">Female</option>
+              
               </select>
             </div>
           </div>
-
-          <div className="form-group">
-            <label htmlFor="maritalStatus">Marital Status</label>
-            <select
-              id="maritalStatus"
-              name="maritalStatus"
-              value={formData.maritalStatus}
-              onChange={handleChange}
-              required
-            >
-              <option value="" disabled>Select Status</option>
-              <option value="single">Single</option>
-              <option value="married">Married</option>
-              <option value="divorced">Divorced</option>
-              <option value="widowed">Widowed</option>
-            </select>
-          </div>
-
+          
           <div className="form-group">
             <label>Birthdate</label>
             <div className="birthdate-row">
@@ -275,7 +227,7 @@ const DoctorRegistration = () => {
                   <option key={year} value={year}>{year}</option>
                 ))}
               </select>
-
+              
               <select
                 name="birthMonth"
                 value={formData.birthMonth}
@@ -287,7 +239,7 @@ const DoctorRegistration = () => {
                   <option key={month} value={index + 1}>{month}</option>
                 ))}
               </select>
-
+              
               <select
                 name="birthDay"
                 value={formData.birthDay}
@@ -301,7 +253,7 @@ const DoctorRegistration = () => {
               </select>
             </div>
           </div>
-
+          
           <div className="form-group">
             <button type="submit" className="register-btn">Register</button>
           </div>
