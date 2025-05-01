@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
@@ -68,137 +69,118 @@ app.MapPost("/login", async (LoginRequest request) =>
 
 /*app.MapPost("/doctor-register", async (HttpRequest request) =>
 {*/
-    app.MapPost("/doctor-register", async (HttpRequest request, ILogger<Program> logger) => 
-    {
-    await using var conn = new NpgsqlConnection(connectionString);
-    await conn.OpenAsync();
-    
-    // Start transaction
-    await using var transaction = await conn.BeginTransactionAsync();
+/*app.MapPost("/doctor-register", async (HttpRequest request) =>
+{*/
+app.MapPost("/doctor-register", async (HttpRequest request, ILogger<Program> logger) =>
+{
+    var form = await request.ReadFromJsonAsync<DoctorRegisterRequest>();
 
+    if (form == null)
+        return Results.BadRequest("Form is empty");
+
+    // ✅ 1. Validate before doing anything else
+    var validationContext = new ValidationContext(form);
+    var validationResults = new List<ValidationResult>();
+    bool isValid = Validator.TryValidateObject(form, validationContext, validationResults, true);
+
+    if (!isValid)
+    {
+        var errors = validationResults.Select(vr => vr.ErrorMessage).ToList();
+        return Results.BadRequest(new { errors });
+    }
+
+    // ✅ 2. Only connect to database after validation passes
     try
     {
-        var form = await request.ReadFromJsonAsync<DoctorRegisterRequest>();
-        if (form == null ||
-            string.IsNullOrEmpty(form.Email) ||
-            string.IsNullOrEmpty(form.Password) ||
-            string.IsNullOrEmpty(form.FirstName) ||
-            string.IsNullOrEmpty(form.LastName) ||
-            string.IsNullOrEmpty(form.Address) ||
-            string.IsNullOrEmpty(form.PhoneNumber) ||
-            string.IsNullOrEmpty(form.Department) ||
-            string.IsNullOrEmpty(form.Gender) ||
-            string.IsNullOrEmpty(form.BirthYear) ||
-            string.IsNullOrEmpty(form.BirthMonth) ||
-            string.IsNullOrEmpty(form.BirthDay))
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+        
+        // Important: Move the transaction INSIDE the try block, AFTER validation
+        await using var transaction = await conn.BeginTransactionAsync();
+
+        try 
         {
-            return Results.BadRequest("All fields are required");
+            var securePassword = PasswordGen.HashPassword(null, form.Password); // Using null as the user object since we're just hashing
+
+            // Check if email already exists before inserting
+            var checkCmd = new NpgsqlCommand(
+                "SELECT 1 FROM users WHERE email = @Email", conn, transaction);
+            checkCmd.Parameters.AddWithValue("Email", form.Email);
+            var exists = await checkCmd.ExecuteScalarAsync();
+            if (exists != null)
+            {
+                await transaction.RollbackAsync();
+                return Results.Conflict("Email already exists");
+            }
+
+            // Insert into users
+            var userCmd = new NpgsqlCommand(
+                @"INSERT INTO users (email, password, fname, lname, address, gender, birthdate, usertype)
+                VALUES (@email, @password, @fname, @lname, @address, @gender, @birthdate, 'doctor')
+                RETURNING id;", conn, transaction);
+
+            userCmd.Parameters.AddWithValue("email", form.Email);
+            userCmd.Parameters.AddWithValue("password", securePassword);
+            userCmd.Parameters.AddWithValue("fname", form.FirstName);
+            userCmd.Parameters.AddWithValue("lname", form.LastName);
+            userCmd.Parameters.AddWithValue("address", form.Address);
+            userCmd.Parameters.AddWithValue("gender", form.Gender);
+            var birthdate = $"{form.BirthYear}-{form.BirthMonth.PadLeft(2, '0')}-{form.BirthDay.PadLeft(2, '0')}";
+            userCmd.Parameters.AddWithValue("birthdate", DateTime.Parse(birthdate));
+
+            var userId = (int)await userCmd.ExecuteScalarAsync();
+
+            // Insert into doctor table
+            var doctorCmd = new NpgsqlCommand(
+                @"INSERT INTO doctor (id) VALUES (@id)", conn, transaction);
+            doctorCmd.Parameters.AddWithValue("id", userId);
+            await doctorCmd.ExecuteNonQueryAsync();
+
+            // Get department id
+            var deptCmd = new NpgsqlCommand(
+                "SELECT departmentnumber FROM department WHERE departmentname = @name", conn, transaction);
+            deptCmd.Parameters.AddWithValue("name", form.Department);
+            var deptIdObj = await deptCmd.ExecuteScalarAsync();
+            if (deptIdObj == null)
+            {
+                await transaction.RollbackAsync();
+                return Results.BadRequest("Invalid department");
+            }
+
+            var deptId = (int)deptIdObj;
+
+            // Insert into doctordepartment
+            var insertDept = new NpgsqlCommand(
+                @"INSERT INTO doctordepartment (did, dnumber) VALUES (@did, @dnumber)", conn, transaction);
+            insertDept.Parameters.AddWithValue("did", userId);
+            insertDept.Parameters.AddWithValue("dnumber", deptId);
+            await insertDept.ExecuteNonQueryAsync();
+
+            // Insert phone number
+            var phoneCmd = new NpgsqlCommand(
+                @"INSERT INTO doctorsphonenumbers (did, number) VALUES (@did, @number)", conn, transaction);
+            phoneCmd.Parameters.AddWithValue("did", userId);
+            phoneCmd.Parameters.AddWithValue("number", form.PhoneNumber);
+            await phoneCmd.ExecuteNonQueryAsync();
+
+            // Only commit transaction if everything succeeded
+            await transaction.CommitAsync();
+            return Results.Ok(new { message = "Doctor registered successfully!" });
         }
-        var securePassword = PasswordGen.HashPassword("password", form.Password);
-        // 1. Insert into users table
-        var userCmd = new NpgsqlCommand(
-            @"INSERT INTO users 
-                (email, password, fname, lname, address, gender, birthdate, usertype)
-              VALUES 
-                (@email, @password, @fname, @lname, @address, @gender, @birthdate, 'doctor')
-              RETURNING id;",
-            conn, 
-            transaction);
-        // Add parameters for users table
-        userCmd.Parameters.AddWithValue("email", form.Email);
-        userCmd.Parameters.AddWithValue("password", securePassword); // WARNING: Hash this in production!
-        userCmd.Parameters.AddWithValue("fname", form.FirstName);
-        userCmd.Parameters.AddWithValue("lname", form.LastName);
-        userCmd.Parameters.AddWithValue("address", form.Address);
-
-        userCmd.Parameters.AddWithValue("gender", form.Gender);
-        
-        var birthdate = $"{form.BirthYear}-{form.BirthMonth.PadLeft(2, '0')}-{form.BirthDay.PadLeft(2, '0')}";
-        userCmd.Parameters.AddWithValue("birthdate", DateTime.Parse(birthdate));
-
-        // Get the new user ID
-        var userId = (int)await userCmd.ExecuteScalarAsync();
-
-        var doctorid = new NpgsqlCommand(
-            @"INSERT INTO doctor (id) VALUES (@doctorId)",
-            conn, transaction);
-        doctorid.Parameters.AddWithValue("doctorId", userId);
-        await doctorid.ExecuteNonQueryAsync();
-        
-        
-        
-        
-        // 1. Get department_id from department name
-        var getDeptIdCmd = new NpgsqlCommand(
-            "SELECT departmentnumber FROM department WHERE departmentname = @departmentName",
-            conn, transaction);
-        getDeptIdCmd.Parameters.AddWithValue("departmentName", form.Department);
-        var deptIdObj = await getDeptIdCmd.ExecuteScalarAsync();
-
-        if (deptIdObj == null)
+        catch (Exception ex)
         {
-            // Handle case where department does not exist
-            return Results.BadRequest("Department not found");
+            // Ensure the transaction is rolled back on any exception
+            await transaction.RollbackAsync();
+            logger.LogError(ex, "Database operation failed during doctor registration");
+            throw; // Re-throw to be caught by outer try-catch
         }
-        var departmentId = (int)deptIdObj;
-
-// 2. Now use departmentId when inserting into doctordepartment
-        var deptCmd = new NpgsqlCommand(
-            @"INSERT INTO doctordepartment (did, dnumber)
-      VALUES (@userId, @departmentId)",
-            conn, transaction);
-        deptCmd.Parameters.AddWithValue("userId", userId);
-        deptCmd.Parameters.AddWithValue("departmentId", departmentId);
-        await deptCmd.ExecuteNonQueryAsync();
-        
-        
-        
-
-        // 3. Insert into doctorsphonenumbers table
-        var phoneCmd = new NpgsqlCommand(
-            @"INSERT INTO doctorsphonenumbers (did, number)
-              VALUES (@userId, @phone)",
-            conn,
-            transaction);
-            
-        phoneCmd.Parameters.AddWithValue("userId", userId);
-        phoneCmd.Parameters.AddWithValue("phone", form.PhoneNumber);
-        await phoneCmd.ExecuteNonQueryAsync();
-
-        // Commit if all succeeded
-        await transaction.CommitAsync();
-        
-        return Results.Ok(new { 
-            message = "Doctor registered successfully",
-            userId = userId
-        });
-    }
-    catch (PostgresException ex) when (ex.SqlState == "23505") // Unique violation
-    {
-        await transaction.RollbackAsync();
-        return Results.Conflict("Email already exists");
     }
     catch (Exception ex)
     {
-        /*await transaction.RollbackAsync();
-        return Results.Problem($"Registration failed: {ex.Message}");*/
-        logger.LogError(ex, "Registration failed: {ErrorMessage}", ex.Message);
-        await transaction.RollbackAsync();
-        return Results.Problem($"Registration failed: {ex.Message}");
+        logger.LogError(ex, "Unexpected registration error");
+        return Results.Problem("Something went wrong during registration. Please try again.");
     }
 });
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -210,120 +192,123 @@ app.MapPost("/login", async (LoginRequest request) =>
 
 //qqqqqqqqqqqqqqqqqqqqqqqqqq
 
- app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> logger) => 
-    {
-        
-    await using var conn = new NpgsqlConnection(connectionString);
-    await conn.OpenAsync();
-    
-    // Start transaction
-    await using var transaction = await conn.BeginTransactionAsync();
+app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> logger) =>
+{
+    var form = await request.ReadFromJsonAsync<PatientRegisterRequest>();
 
+    if (form == null)
+        return Results.BadRequest("Form is empty");
+
+    // ✅ 1. Validate before doing anything else
+    var validationContext = new ValidationContext(form);
+    var validationResults = new List<ValidationResult>();
+    bool isValid = Validator.TryValidateObject(form, validationContext, validationResults, true);
+
+    if (!isValid)
+    {
+        var errors = validationResults.Select(vr => vr.ErrorMessage).ToList();
+        return Results.BadRequest(new { errors });
+    }
+
+    // ✅ 2. Only connect to database after validation passes
     try
     {
-        var form = await request.ReadFromJsonAsync<PatientRegisterRequest>();
-        if (form == null ||
-            string.IsNullOrEmpty(form.Email) ||
-            string.IsNullOrEmpty(form.Password) ||
-            string.IsNullOrEmpty(form.FirstName) ||
-            string.IsNullOrEmpty(form.LastName) ||
-            string.IsNullOrEmpty(form.Address) ||
-            string.IsNullOrEmpty(form.PhoneNumber) ||
-            string.IsNullOrEmpty(form.MaritalStatus ) ||
-            string.IsNullOrEmpty(form.Gender) ||
-            string.IsNullOrEmpty(form.BirthYear) ||
-            string.IsNullOrEmpty(form.BirthMonth) ||
-            string.IsNullOrEmpty(form.BirthDay) ||
-            string.IsNullOrEmpty(form.MedicalHistory) ||
-            string.IsNullOrEmpty(form.BloodGroup) ||
-            string.IsNullOrEmpty(form.Insurance))
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+        
+        // Important: Move the transaction INSIDE the try block, AFTER validation
+        await using var transaction = await conn.BeginTransactionAsync();
+
+        try 
         {
-            return Results.BadRequest("All fields are required");
-        }
-        var securePassword = PasswordGen.HashPassword("password", form.Password);
-        // 1. Insert into users table
-        var userCmd = new NpgsqlCommand(
-            @"INSERT INTO users 
-                (email, password, fname, lname, address, gender, birthdate,status, usertype)
-              VALUES 
-                (@email, @password, @fname, @lname, @address, @gender, @birthdate,@MaritalSatus, 'patient')
-              RETURNING id;",
-            conn, 
-            transaction);
-        // Add parameters for users table
-        userCmd.Parameters.AddWithValue("email", form.Email);
-        userCmd.Parameters.AddWithValue("password", securePassword); 
-        userCmd.Parameters.AddWithValue("fname", form.FirstName);
-        userCmd.Parameters.AddWithValue("lname", form.LastName);
-        userCmd.Parameters.AddWithValue("address", form.Address);
-        userCmd.Parameters.AddWithValue("gender", form.Gender);
-        userCmd.Parameters.AddWithValue("MaritalSatus", form.MaritalStatus );
-
-        
-        var birthdate = $"{form.BirthYear}-{form.BirthMonth.PadLeft(2, '0')}-{form.BirthDay.PadLeft(2, '0')}";
-        userCmd.Parameters.AddWithValue("birthdate", DateTime.Parse(birthdate));
-
-        // Get the new user ID
-        var userId = (int)await userCmd.ExecuteScalarAsync();
-
-        var patientTable = new NpgsqlCommand(
-            @"INSERT INTO patient (id,chroincdiseases,bloodgroup,insurance) VALUES (@patientId,@MedicalHistory,@BloodGroup,@Insurance)",
-            conn, transaction);
-        patientTable.Parameters.AddWithValue("patientId", userId);
-        patientTable.Parameters.AddWithValue("MedicalHistory", form.MedicalHistory);
-        patientTable.Parameters.AddWithValue("BloodGroup", form.BloodGroup);
-        patientTable.Parameters.AddWithValue("Insurance", form.Insurance);
-        await patientTable.ExecuteNonQueryAsync();
-        
-        
-        
-        
-
-
-        
-        
-
-        // 3. Insert into patientphonenumbers table
-        var phoneCmd = new NpgsqlCommand(
-            @"INSERT INTO patientphonenumbers (pid, number)
-              VALUES (@userId, @phone)",
-            conn,
-            transaction);
+            // Check if email already exists before inserting
+            var checkCmd = new NpgsqlCommand(
+                "SELECT 1 FROM users WHERE email = @Email", conn, transaction);
+            checkCmd.Parameters.AddWithValue("Email", form.Email);
+            var exists = await checkCmd.ExecuteScalarAsync();
+            if (exists != null)
+            {
+                await transaction.RollbackAsync();
+                return Results.Conflict("Email already exists");
+            }
             
-        phoneCmd.Parameters.AddWithValue("userId", userId);
-        phoneCmd.Parameters.AddWithValue("phone", form.PhoneNumber);
-        await phoneCmd.ExecuteNonQueryAsync();
+            var securePassword = PasswordGen.HashPassword(null, form.Password);
 
-        // Commit if all succeeded
-        await transaction.CommitAsync();
-        
-        return Results.Ok(new { 
-            message = "Doctor registered successfully",
-            userId = userId
-        });
-    }
-    catch (PostgresException ex) when (ex.SqlState == "23505") // Unique violation
-    {
-        await transaction.RollbackAsync();
-        return Results.Conflict("Email already exists");
+            // Insert into users table
+            var userCmd = new NpgsqlCommand(
+                @"INSERT INTO users 
+                    (email, password, fname, lname, address, gender, birthdate, status, usertype)
+                  VALUES 
+                    (@email, @password, @fname, @lname, @address, @gender, @birthdate, @maritalStatus, 'patient')
+                  RETURNING id;",
+                conn, 
+                transaction);
+                
+            // Add parameters for users table
+            userCmd.Parameters.AddWithValue("email", form.Email);
+            userCmd.Parameters.AddWithValue("password", securePassword); 
+            userCmd.Parameters.AddWithValue("fname", form.FirstName);
+            userCmd.Parameters.AddWithValue("lname", form.LastName);
+            userCmd.Parameters.AddWithValue("address", form.Address);
+            userCmd.Parameters.AddWithValue("gender", form.Gender);
+            userCmd.Parameters.AddWithValue("maritalStatus", form.MaritalStatus);
+            
+            var birthdate = $"{form.BirthYear}-{form.BirthMonth.PadLeft(2, '0')}-{form.BirthDay.PadLeft(2, '0')}";
+            userCmd.Parameters.AddWithValue("birthdate", DateTime.Parse(birthdate));
+
+            // Get the new user ID
+            var userId = (int)await userCmd.ExecuteScalarAsync();
+
+            // Insert into patient table
+            var patientCmd = new NpgsqlCommand(
+                @"INSERT INTO patient (id, chroincdiseases, bloodgroup, insurance) 
+                  VALUES (@patientId, @medicalHistory, @bloodGroup, @insurance)",
+                conn, transaction);
+            patientCmd.Parameters.AddWithValue("patientId", userId);
+            patientCmd.Parameters.AddWithValue("medicalHistory", form.MedicalHistory);
+            patientCmd.Parameters.AddWithValue("bloodGroup", form.BloodGroup);
+            patientCmd.Parameters.AddWithValue("insurance", form.Insurance);
+            await patientCmd.ExecuteNonQueryAsync();
+            
+            // Insert into patientphonenumbers table
+            var phoneCmd = new NpgsqlCommand(
+                @"INSERT INTO patientphonenumbers (pid, number)
+                  VALUES (@userId, @phone)",
+                conn,
+                transaction);
+                
+            phoneCmd.Parameters.AddWithValue("userId", userId);
+            phoneCmd.Parameters.AddWithValue("phone", form.PhoneNumber);
+            await phoneCmd.ExecuteNonQueryAsync();
+
+            // Only commit transaction if everything succeeded
+            await transaction.CommitAsync();
+            
+            return Results.Ok(new { 
+                message = "Patient registered successfully",
+                userId = userId
+            });
+        }
+        catch (PostgresException ex) when (ex.SqlState == "23505") // Unique violation
+        {
+            // Ensure the transaction is rolled back on unique violation
+            await transaction.RollbackAsync();
+            return Results.Conflict("Email already exists");
+        }
+        catch (Exception ex)
+        {
+            // Ensure the transaction is rolled back on any exception
+            await transaction.RollbackAsync();
+            logger.LogError(ex, "Database operation failed during patient registration");
+            throw; // Re-throw to be caught by outer try-catch
+        }
     }
     catch (Exception ex)
     {
-        /*await transaction.RollbackAsync();
-        return Results.Problem($"Registration failed: {ex.Message}");*/
-        logger.LogError(ex, "Registration failed: {ErrorMessage}", ex.Message);
-        await transaction.RollbackAsync();
-        return Results.Problem($"Registration failed: {ex.Message}");
+        logger.LogError(ex, "Unexpected registration error");
+        return Results.Problem("Something went wrong during registration. Please try again.");
     }
 });
-
-
-
-
-
-
-
-
 
 
 
