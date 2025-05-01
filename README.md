@@ -28,7 +28,7 @@ In this phase, we focused on:
 
 ### Pages
 
-    We used React.js in front to make:
+We used React.js in front to make:
 
 - **Login Page** – Allows registered patients and doctors to securely log in.
 
