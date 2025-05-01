@@ -1,25 +1,27 @@
 {
   "format": 1,
   "restore": {
-    "/home/menna/RiderProjects/phase1-database-sbe_database_spring25_team07/operationRoom/operationRoom.csproj": {}
+    "C:\\Users\\0001\\Desktop\\phase1-database-sbe_database_spring25_team07\\operationRoom\\operationRoom.csproj": {}
   },
   "projects": {
-    "/home/menna/RiderProjects/phase1-database-sbe_database_spring25_team07/operationRoom/operationRoom.csproj": {
+    "C:\\Users\\0001\\Desktop\\phase1-database-sbe_database_spring25_team07\\operationRoom\\operationRoom.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/home/menna/RiderProjects/phase1-database-sbe_database_spring25_team07/operationRoom/operationRoom.csproj",
+        "projectUniqueName": "C:\\Users\\0001\\Desktop\\phase1-database-sbe_database_spring25_team07\\operationRoom\\operationRoom.csproj",
         "projectName": "operationRoom",
-        "projectPath": "/home/menna/RiderProjects/phase1-database-sbe_database_spring25_team07/operationRoom/operationRoom.csproj",
-        "packagesPath": "/home/menna/.nuget/packages/",
-        "outputPath": "/home/menna/RiderProjects/phase1-database-sbe_database_spring25_team07/operationRoom/obj/",
+        "projectPath": "C:\\Users\\0001\\Desktop\\phase1-database-sbe_database_spring25_team07\\operationRoom\\operationRoom.csproj",
+        "packagesPath": "C:\\Users\\0001\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\0001\\Desktop\\phase1-database-sbe_database_spring25_team07\\operationRoom\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "/home/menna/.nuget/NuGet/NuGet.Config"
+          "C:\\Users\\0001\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
         "originalTargetFrameworks": [
           "net9.0"
         ],
         "sources": {
+          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
@@ -90,7 +92,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "/usr/share/dotnet/sdk/9.0.203/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.203/PortableRuntimeIdentifierGraph.json"
         }
       }
     }

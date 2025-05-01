@@ -30,13 +30,73 @@ const PatientRegistration = () => {
     });
   };
 
-  const handleSubmit = (e) => {
+  // const handleSubmit = (e) => {
+  //   e.preventDefault();
+  //   console.log('Patient Registration data:', formData);
+  //
+  //   alert('Registration successful!');
+  //   navigate('/');
+  // };
+
+
+
+
+
+
+
+
+
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log('Patient Registration data:', formData);
-  
-    alert('Registration successful!');
-    navigate('/');
+
+    try {
+      const response = await fetch('http://localhost:5267/patient-register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(formData)
+      });
+
+      if (response.ok) {
+        alert('Registration successful!');
+        navigate('/');
+      } else {
+        const error = await response.json();
+        alert(error.message || 'Registration failed');
+      }
+    } catch (err) {
+      alert('An error occurred: ' + err.message);
+    }
   };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: currentYear - 1949 }, (_, i) => currentYear - i);
