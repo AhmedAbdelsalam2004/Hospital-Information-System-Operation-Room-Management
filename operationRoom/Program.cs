@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore.Query.Internal;
 using Npgsql;
 using operationRoom.Data;
@@ -10,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole(); // Add console logging
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+var PasswordGen = new PasswordHasher<string>();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("ReactPolicy", policy =>
@@ -25,13 +27,13 @@ app.UseCors("ReactPolicy");
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseAuthorization();
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+
+
 app.MapPost("/login", async (LoginRequest request) =>
 {
     if (string.IsNullOrEmpty(request.Email) || string.IsNullOrEmpty(request.Password))
@@ -49,9 +51,10 @@ app.MapPost("/login", async (LoginRequest request) =>
         if (!await reader.ReadAsync())
             return Results.Unauthorized();
         var storedPassword = reader.GetString(2);
+        var verifyPassword = PasswordGen.VerifyHashedPassword(null, storedPassword, request.Password);
         
         // WARNING: This is insecure - you should use password hashing
-        if (request.Password != storedPassword)
+        if (verifyPassword != PasswordVerificationResult.Success)
         {
             return Results.Unauthorized();
         }
@@ -91,7 +94,7 @@ app.MapPost("/login", async (LoginRequest request) =>
         {
             return Results.BadRequest("All fields are required");
         }
-
+        var securePassword = PasswordGen.HashPassword("password", form.Password);
         // 1. Insert into users table
         var userCmd = new NpgsqlCommand(
             @"INSERT INTO users 
@@ -101,10 +104,9 @@ app.MapPost("/login", async (LoginRequest request) =>
               RETURNING id;",
             conn, 
             transaction);
-
         // Add parameters for users table
         userCmd.Parameters.AddWithValue("email", form.Email);
-        userCmd.Parameters.AddWithValue("password", form.Password); // WARNING: Hash this in production!
+        userCmd.Parameters.AddWithValue("password", securePassword); // WARNING: Hash this in production!
         userCmd.Parameters.AddWithValue("fname", form.FirstName);
         userCmd.Parameters.AddWithValue("lname", form.LastName);
         userCmd.Parameters.AddWithValue("address", form.Address);
