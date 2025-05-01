@@ -4,7 +4,7 @@ import './MainPage.css'
 
 function PatientProfilePage() {
   return (
-    <div className="app">
+    <div className="page">
       <PatientProfile />
     </div>
   );
