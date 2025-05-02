@@ -5,7 +5,7 @@ import NavBar from "./NavBar.jsx";
 function PatientProfile() {
   const [patientData, setPatientData] = useState({
     name: "",
-    ID: "",
+    nationalID: "",
     gender: "",
     bloodGroup: "",
     dateOfBirth: "",
@@ -46,8 +46,8 @@ function PatientProfile() {
               ) : (
                 <input disabled value={patientData.name} />
               )}
-              <label>ID:</label>
-              <input disabled value={patientData.ID} />
+              <label>National ID:</label>
+              <input disabled value={patientData.nationalID} />
             </div>
             <div className="row">
               <label>Gender:</label>
@@ -58,11 +58,12 @@ function PatientProfile() {
                     setPatientData({ ...patientData, gender: e.target.value })
                   }
                   style={{
-                    width: "220px",
+                    width: "237px",
                     padding: "8px",
                     border: "1px solid #e0e0e0",
+                    borderRadius: "4px",
                     backgroundColor: "white",
-                    marginRight: "67.5px",
+                    marginRight: "50px",
                   }}
                 >
                   <option value="">Select gender</option>
@@ -75,8 +76,7 @@ function PatientProfile() {
 
               <label>Blood Group:</label>
               {isEditing ? (
-                <input
-                  type="text"
+                <select
                   value={patientData.bloodGroup}
                   onChange={(e) =>
                     setPatientData({
@@ -84,7 +84,25 @@ function PatientProfile() {
                       bloodGroup: e.target.value,
                     })
                   }
-                />
+                  style={{
+                    width: "237px",
+                    padding: "8px",
+                    border: "1px solid #e0e0e0",
+                    borderRadius: "4px",
+                    backgroundColor: "white",
+                    marginRight: "50px",
+                  }}
+                >
+                  <option value="">Select blood group</option>
+                  <option value="A+">A+</option>
+                  <option value="A-">A-</option>
+                  <option value="B+">B+</option>
+                  <option value="B-">B-</option>
+                  <option value="O+">O+</option>
+                  <option value="O-">O-</option>
+                  <option value="AB+">AB+</option>
+                  <option value="AB-">AB-</option>
+                </select>
               ) : (
                 <input disabled value={patientData.bloodGroup} />
               )}
@@ -161,6 +179,9 @@ function PatientProfile() {
             ) : (
               <input disabled value={patientData.emailAddress} />
             )}
+            <button className="edit-button" onClick={HandleEdit}>
+              {isEditing ? "Save Changes" : "Edit profile"}
+            </button>
           </div>
           <div className="row">
             <label>Address:</label>
@@ -176,10 +197,6 @@ function PatientProfile() {
               <input disabled value={patientData.address} />
             )}
           </div>
-
-          <button className="edit-button" onClick={HandleEdit}>
-            {isEditing ? "Save Changes" : "Edit profile"}
-          </button>
         </section>
       </main>
     </div>

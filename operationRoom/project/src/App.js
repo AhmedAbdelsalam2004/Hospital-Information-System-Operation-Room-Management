@@ -1,18 +1,18 @@
-import DoctorRegistrationPage from './pages/DoctorRegistrationPage';
-import PatientRegistrationPage from './pages/PatientRegistrationPage';
-import PatientProfilePage from './pages/PatientProfilePage';
-import { Route, BrowserRouter as Router, Routes } from 'react-router-dom';
-import './App.css';
-import LogInPage from './pages/LogInPage';
+import DoctorRegistrationPage from "./pages/DoctorRegistrationPage";
+import PatientRegistrationPage from "./pages/PatientRegistrationPage";
+import PatientProfilePage from "./pages/PatientProfilePage";
+import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
+import "./App.css";
+import LogInPage from "./pages/LogInPage";
 
 function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/" element={<LogInPage />} />
-        <Route path="/doctor-register" element={<DoctorRegistrationPage/>} />
-        <Route path="/patient-register" element={<PatientRegistrationPage/>} />
-        <Route path="/patient-profile" element={<PatientProfilePage/>} />
+        {/* <Route path="/" element={<LogInPage />} />
+        <Route path="/doctor-register" element={<DoctorRegistrationPage />} />
+        <Route path="/patient-register" element={<PatientRegistrationPage />} /> */}
+        <Route path="/" element={<PatientProfilePage />} />
       </Routes>
     </Router>
   );
