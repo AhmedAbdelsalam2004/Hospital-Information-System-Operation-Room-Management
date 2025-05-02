@@ -43,3 +43,5 @@ We used React.js in front to make:
 ![PatientRegister.jpeg](PatientRegister.jpeg)
 
 - **Profile Page** – Displays patient details fetched from the database
+
+  ![PatientProfile.png](PatientProfile.png)
