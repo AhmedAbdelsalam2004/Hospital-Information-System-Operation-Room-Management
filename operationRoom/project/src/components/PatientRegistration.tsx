@@ -204,7 +204,7 @@ const PatientRegistration = () => {
                 type={showPassword ? 'text' : 'password'}
                 id="password"
                 name="password"
-                placeholder="At Least 8 char"
+                placeholder="At Least 8 char A-Z, a-z, !@#*"
                 value={formData.password}
                 onChange={handleChange}
                 onBlur={handleBlur}

@@ -25,6 +25,8 @@ const LoginForm = () => {
       });
       
       console.log('Login result:', response.data);
+
+      
       
       if (response.data.redirect) {
         navigate(response.data.redirect);
