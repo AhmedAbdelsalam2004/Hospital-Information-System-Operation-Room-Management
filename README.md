@@ -14,6 +14,7 @@ In this phase, we focused on:
 
 - Designing the **database schema** for the selected department.
 - Implementing the **login**, **registration**, and **profile** pages for patients.
+  
 video link: https://drive.google.com/drive/folders/1Dor6Wa-wTO7PF5oWMS4aLC8ekvAEdTmE?usp=sharing
 
 ## Features Implemented
@@ -46,10 +47,6 @@ We used React.js in front to make:
 - **Profile Page** – Displays patient details fetched from the database
 
 ![PatientProfile.png](PatientProfile.png)
-
-### ER Model
-
-![ERD.drawio.png](ERD.drawio.png)
 
 ### Relational Model
 
