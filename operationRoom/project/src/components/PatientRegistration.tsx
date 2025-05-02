@@ -28,7 +28,17 @@ const PatientRegistration = () => {
     medicalHistory: ''
   });
 
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState({
+    password: '',
+    phoneNumber: '',
+    general: ''
+  });
+  
+  // Track which fields have been touched/blurred
+  const [touched, setTouched] = useState({
+    password: false,
+    phoneNumber: false
+  });
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -36,6 +46,58 @@ const PatientRegistration = () => {
       ...formData,
       [name]: value
     });
+    
+    // Validate fields only if they've been touched already
+    if (touched[name]) {
+      validateField(name, value);
+    }
+  };
+  
+  const handleBlur = (e) => {
+    const { name, value } = e.target;
+    
+    // Mark field as touched
+    setTouched({
+      ...touched,
+      [name]: true
+    });
+    
+    // Validate on blur
+    validateField(name, value);
+  };
+  
+  // Separate validation function
+  const validateField = (name, value) => {
+    switch (name) {
+      case 'password':
+        if (value.length > 0 && value.length < 8) {
+          setErrors(prev => ({
+            ...prev,
+            password: 'Password must be at least 8 characters.'
+          }));
+        } else {
+          setErrors(prev => ({
+            ...prev,
+            password: ''
+          }));
+        }
+        break;
+      case 'phoneNumber':
+        if (value.length > 0 && !value.startsWith('01')) {
+          setErrors(prev => ({
+            ...prev,
+            phoneNumber: 'Phone number must start with "01".'
+          }));
+        } else {
+          setErrors(prev => ({
+            ...prev,
+            phoneNumber: ''
+          }));
+        }
+        break;
+      default:
+        break;
+    }
   };
 
   const handleSSNChange = (e) => {
@@ -61,10 +123,33 @@ const PatientRegistration = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setErrors({ password: '', phoneNumber: '', general: '' });
+    
+    let validationErrors = {
+      password: '',
+      phoneNumber: '',
+      general: ''
+    };
+    
+    let hasError = false;
 
     if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match.');
+      validationErrors.general = 'Passwords do not match.';
+      hasError = true;
+    }
+    
+    if (formData.password.length < 8) {
+      validationErrors.password = 'Password must be at least 8 characters.';
+      hasError = true;
+    }
+  
+    if (!formData.phoneNumber.startsWith('01')) {
+      validationErrors.phoneNumber = 'Phone number must start with "01".';
+      hasError = true;
+    }
+
+    if (hasError) {
+      setErrors(validationErrors);
       return;
     }
 
@@ -73,7 +158,10 @@ const PatientRegistration = () => {
       alert('Registration successful!');
       navigate('/');
     } catch (err) {
-      setError('Registration failed: ' + (err.response?.data?.message || err.message));
+      setErrors({
+        ...validationErrors,
+        general: 'Registration failed: ' + (err.response?.data?.message || err.message)
+      });
     }
   };
 
@@ -87,8 +175,6 @@ const PatientRegistration = () => {
   const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
   const insuranceOptions = ['Private', 'Medicare', 'Medicaid', 'None', 'Other'];
   const maritalStatusOptions = ['Single', 'Married', 'Divorced', 'Widowed'];
-
- 
 
   return (
     <div className="registration-container">
@@ -118,12 +204,13 @@ const PatientRegistration = () => {
                 type={showPassword ? 'text' : 'password'}
                 id="password"
                 name="password"
-                placeholder="Must be at least 8 characters"
+                placeholder="At Least 8 char A-Z, a-z, !@#*"
                 value={formData.password}
                 onChange={handleChange}
+                onBlur={handleBlur}
                 required
                 autoComplete="new-password"
-                
+                className={errors.password ? 'input-error' : ''}
               />
               <span className="showpassword"
                 onClick={() => setShowPassword(!showPassword)}
@@ -131,6 +218,7 @@ const PatientRegistration = () => {
                 {showPassword ? <FaEye /> : <FaEyeSlash />}
               </span>
             </div>
+            {errors.password && <div className="field-error-message">{errors.password}</div>}
           </div>
 
           <div className="form-group">
@@ -145,7 +233,6 @@ const PatientRegistration = () => {
                 onChange={handleChange}
                 required
                 autoComplete="new-password"
-             
               />
               <span className="showpassword"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
@@ -155,7 +242,7 @@ const PatientRegistration = () => {
             </div>
           </div>
           
-          {error && <div className="error-message">{error}</div>}
+          {errors.general && <div className="error-message">{errors.general}</div>}
 
           <div className="form-row">
             <div className="form-group half">
@@ -205,11 +292,14 @@ const PatientRegistration = () => {
                 type="tel"
                 id="phoneNumber"
                 name="phoneNumber"
-                placeholder="Phone"
+                placeholder="Phone (start with 01)"
                 value={formData.phoneNumber}
                 onChange={handleChange}
+                onBlur={handleBlur}
                 required
+                className={errors.phoneNumber ? 'input-error' : ''}
               />
+              {errors.phoneNumber && <div className="field-error-message">{errors.phoneNumber}</div>}
             </div>
           </div>
 

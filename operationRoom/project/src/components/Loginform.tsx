@@ -25,6 +25,9 @@ const LoginForm = () => {
       });
       
       console.log('Login result:', response.data);
+      if (response.data.userId) {
+        localStorage.setItem('userId', response.data.userId);}
+      
       
       if (response.data.redirect) {
         navigate(response.data.redirect);
@@ -34,7 +37,14 @@ const LoginForm = () => {
       }
     } catch (error) {
       if (error.response) {
-        setError(error.response.data.message || 'Authentication failed');
+        // Check if the error is specifically about incorrect password
+        if (error.response.data.code === 'INVALID_PASSWORD') {
+          setError('Incorrect password. Please try again.');
+        } else if (error.response.data.code === 'USER_NOT_FOUND') {
+          setError('Email not found. Please check your email address.');
+        } else {
+          setError(error.response.data.message || 'Authentication failed');
+        }
         console.error('Login error:', error.response.data);
       } else if (error.request) {
         setError('No response from server. Please try again later.');
