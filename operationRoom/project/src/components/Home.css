@@ -1,0 +1,39 @@
+h1 {
+    font-size: 50px;
+    font-family: 'Zain';
+    font-style: bold;
+    margin-bottom: 20px;
+    margin-left: 40px;
+    color: black;
+  }
+
+  p {
+    font-size: 16px;
+    margin-bottom: 10px;
+    margin-left: 40px;
+    color: #666;
+  }
+
+.row-cards {
+    display: flex;
+    margin-bottom: 40px;
+    flex-wrap: nowrap;
+    align-items: center;
+    background-color: rgba(217, 159, 225, 0.1);
+  }
+
+  .card {
+    background-color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    padding: 20px;
+    margin: 40px;
+    width: 80%;
+    width: 400px;
+  }
+
+.row-image {
+    width: 100px;
+    height: 100px;
+    margin-bottom: 10px;
+  }

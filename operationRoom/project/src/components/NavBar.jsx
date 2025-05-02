@@ -7,15 +7,16 @@ import { SlCalender } from "react-icons/sl";
 import { CgProfile } from "react-icons/cg";
 import { FaHome } from "react-icons/fa";
 import { FaPhoneAlt } from "react-icons/fa";
+import { GiArmBandage } from "react-icons/gi";
 
 function Navbar({ page }) {
   const navigate = useNavigate();
 
   const handleLogout = () => {
     setTimeout(() => {
-        localStorage.removeItem('userId');
-        navigate('/');
-      }, 300);
+      localStorage.removeItem("userId");
+      navigate("/");
+    }, 300);
   };
 
   return (
@@ -58,9 +59,28 @@ function Navbar({ page }) {
             </a>
           </>
         )}
+        {page === "doctor" && (
+          <>
+            <a href="#" className="active">
+              <CgProfile className="profile-icon" /> Profile
+            </a>
+            <a href="#">
+              <SlCalender className="appointments-icon" /> Appointments
+            </a>
+            <a href="#">
+              <GiArmBandage className="patient-icon" /> Patients
+            </a>
+            <a
+              onClick={handleLogout}
+              className="logout"
+              style={{ cursor: "pointer" }}
+            >
+              <LuLogOut className="logout-icon" /> LogOut
+            </a>
+          </>
+        )}
       </div>
     </nav>
   );
 }
-
 export default Navbar;
