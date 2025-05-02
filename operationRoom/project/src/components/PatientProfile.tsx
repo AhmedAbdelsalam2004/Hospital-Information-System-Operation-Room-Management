@@ -64,22 +64,44 @@ function PatientProfile() {
       setIsEditing(true);
     }
   }
-
   const saveProfileChanges = async () => {
     try {
-      const response = await axios.put(
-        "http://localhost:5267/patient-profile",
-        {
-          Id: userId,
-          Name: patientData.name,
-          Gender: patientData.gender,
-          BloodGroup: patientData.bloodGroup,
-          Insurance: patientData.insurance,
-          PhoneNumber: patientData.phoneNumber,
-          EmailAddress: patientData.emailAddress,
-          Address: patientData.address,
-          ProfileImage: patientData.profileImage,
+      let base64Image = patientData.profileImage;
+
+      if (patientData.profileImage instanceof File) {
+        // Validate file type
+        if (!['image/jpeg', 'image/png'].includes(patientData.profileImage.type)) {
+          setError("Only JPEG/PNG images allowed");
+          return;
         }
+
+        // Validate file size
+        if (patientData.profileImage.size > 2 * 1024 * 1024) {
+          setError("Image must be smaller than 2MB");
+          return;
+        }
+
+        base64Image = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(patientData.profileImage as File);
+        });
+      }
+
+      const response = await axios.put(
+          "http://localhost:5267/patient-profile",
+          {
+            Id: userId,
+            Name: patientData.name,
+            Gender: patientData.gender,
+            BloodGroup: patientData.bloodGroup,
+            Insurance: patientData.insurance,
+            PhoneNumber: patientData.phoneNumber,
+            EmailAddress: patientData.emailAddress,
+            Address: patientData.address,
+            ProfileImage: base64Image // Send Base64 string
+          }
       );
 
       if (response.data.message) {
@@ -89,9 +111,8 @@ function PatientProfile() {
 
       setIsEditing(false);
     } catch (error) {
-      console.error("Error updating profile:", error);
-      setError("Failed to update profile. Please try again.");
-      setTimeout(() => setError(""), 3000);
+      console.error("Update error:", error);
+      setError("Update failed - check network connection");
     }
   };
 
@@ -112,15 +133,15 @@ function PatientProfile() {
             <section className="profile-info">
               <div className="profile-image">
                 {patientData.profileImage ? (
-                  <img
-                    src={
-                      patientData.profileImage instanceof File
-                        ? URL.createObjectURL(patientData.profileImage)
-                        : patientData.profileImage
-                    }
-                    alt="Profile"
-                    className="image-placeholder"
-                  />
+                    <img
+                        src={
+                          patientData.profileImage instanceof File
+                              ? URL.createObjectURL(patientData.profileImage)
+                              : patientData.profileImage
+                        }
+                        alt="Profile"
+                        className="image-placeholder"
+                    />
                 ) : (
                   <div className="image-placeholder"></div>
                 )}
@@ -130,15 +151,31 @@ function PatientProfile() {
                   accept="image/*"
                   id="profilePicInput"
                   style={{ display: "none" }}
+                    // In the file input onChange handler
                   onChange={(e) => {
                     const file = e.target.files[0];
                     if (file) {
-                      setPatientData((prev) => ({
-                        ...prev,
-                        profileImage: file,
-                      }));
+                      // Validate file type and size
+                      if (!file.type.startsWith('image/')) {
+                        setError("Only image files are allowed");
+                        return;
+                      }
+                      if (file.size > 2 * 1024 * 1024) {
+                        setError("Image must be smaller than 2MB");
+                        return;
+                      }
+
+                      const reader = new FileReader();
+                      reader.onloadend = () => {
+                        setPatientData(prev => ({
+                          ...prev,
+                          profileImage: file // Store File for preview
+                        }));
+                      };
+                      reader.readAsDataURL(file);
                     }
                   }}
+
                 />
 
                 {isEditing && (
