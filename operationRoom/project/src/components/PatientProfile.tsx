@@ -23,7 +23,7 @@ function PatientProfile() {
 
   return (
     <div className="profile-container">
-      <NavBar />
+      <NavBar page="patient" />
 
       <main className="profile-main">
         <section className="profile-info">
@@ -125,8 +125,7 @@ function PatientProfile() {
               )}
               <label>Insurance:</label>
               {isEditing ? (
-                <input
-                  type="text"
+                <select
                   value={patientData.insurance}
                   onChange={(e) =>
                     setPatientData({
@@ -134,7 +133,22 @@ function PatientProfile() {
                       insurance: e.target.value,
                     })
                   }
-                />
+                  style={{
+                    width: "237px",
+                    padding: "8px",
+                    border: "1px solid #e0e0e0",
+                    borderRadius: "4px",
+                    backgroundColor: "white",
+                    marginRight: "50px",
+                  }}
+                >
+                  <option value="">Select Insurance type</option>
+                  <option value="Private">Private</option>
+                  <option value="Medicare">Medicare</option>
+                  <option value="Medicaid">Medicaid</option>
+                  <option value="None">None</option>
+                  <option value="Other">Other</option>
+                </select>
               ) : (
                 <input disabled value={patientData.insurance} />
               )}
@@ -165,20 +179,7 @@ function PatientProfile() {
           </div>
           <div className="row">
             <label>Email address:</label>
-            {isEditing ? (
-              <input
-                type="email"
-                value={patientData.emailAddress}
-                onChange={(e) =>
-                  setPatientData({
-                    ...patientData,
-                    emailAddress: e.target.value,
-                  })
-                }
-              />
-            ) : (
-              <input disabled value={patientData.emailAddress} />
-            )}
+            <input disabled value={patientData.emailAddress} />
             <button className="edit-button" onClick={HandleEdit}>
               {isEditing ? "Save Changes" : "Edit profile"}
             </button>
