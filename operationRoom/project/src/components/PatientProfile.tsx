@@ -336,9 +336,6 @@ function PatientProfile() {
               <div className="row">
                 <label>Email address:</label>
                 <input disabled value={patientData.emailAddress} />
-                <button className="edit-button" onClick={HandleEdit}>
-                  {isEditing ? "Save Changes" : "Edit profile"}
-                </button>
               </div>
 
               <div className="row">
@@ -357,6 +354,9 @@ function PatientProfile() {
                 ) : (
                   <input disabled value={patientData.address} />
                 )}
+                <button className="edit-button" onClick={HandleEdit}>
+                  {isEditing ? "Save Changes" : "Edit profile"}
+                </button>
               </div>
             </section>
           </>
