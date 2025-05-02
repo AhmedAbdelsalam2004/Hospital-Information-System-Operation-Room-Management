@@ -1,82 +1,84 @@
 .navbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 20px;
-    background: linear-gradient(to  right, #66CDEF, #9E36AC);
-    color: white;
-    border-bottom-left-radius: 20px;
-    border-bottom-right-radius: 20px;
-    font-family: 'Cinzel', serif;
-    font-weight: 500;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 20px;
+  background: linear-gradient(90deg, #70c1e9 0%, #9867c5 100%);
+  color: white;
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 20px;
+  font-family: 'Cinzel', serif;
+  font-weight: 500;
+  flex-wrap: wrap;
+}
+
+.logo {
+  font-weight: bold;
+  font-size: 22px;
+  color: white;
+  text-decoration: none;
+  font-family: 'Cinzel', serif;
+  font-weight: 300;
+}
+
+/* Navigation links */
+.nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 200px;
+  font-family: 'Cinzel', serif;
+  font-weight: 300;
+  font-size: 20px;
+}
+
+.nav-links a {
+  color: white;
+  text-decoration: none;
+  padding: 5px 10px;
+  display: flex;
+  align-items: center;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+  background-color: rgba(255, 255, 255, 0.2);
+  border-radius: 5px;
+  transition: background-color 0.3s ease;
+}
+
+/* Icons */
+.logout-icon,
+.doctor-icon,
+.appointments-icon,
+.profile-icon {
+  font-size: 20px;
+  margin-right: 5px;
+  color: white;
+  position: relative;
+  top: -2px;
+}
+
+/* Responsive styles */
+@media (max-width: 500px) {
+  .navbar {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 10px 15px;
   }
-  
+
   .logo {
-    font-weight: bold;
-    font-size: 22px;
-    color: white;
-    text-decoration: none;
-    font-family: 'Cinzel', serif;;
-    font-weight: 300;
+    font-size: 20px;
+    margin-bottom: 10px;
   }
-  
+
   .nav-links {
-    display: flex;
-    gap: 200px;
-    font-family: 'Cinzel', serif;
-    font-weight: 300;
-    font-size: 20px;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
   }
-  
+
   .nav-links a {
-    color: white;
-    text-decoration: none;
-    padding: 5px 10px;
+    font-size: 18px;
+    padding: 8px 5px;
   }
-
-  .nav-links a:hover {
-    background-color: rgba(255, 255, 255, 0.2);
-    border-radius: 5px;
-    transition: background-color 0.3s ease;
-  }
-
-  .nav-links a.active {
-    background-color: rgba(255, 255, 255, 0.2);
-    border-radius: 5px;
-  }
-
-  .logout-icon {
-    font-size: 20px;
-    vertical-align: middle;
-    margin-right: 5px;
-    color: white;
-    position: relative;
-    top: -1px;
-  }
-
-  .doctor-icon {
-    font-size: 20px;
-    vertical-align: middle;
-    margin-right: 5px;
-    color: white;
-    position: relative;
-    top: -2px;
-  }
-
-  .appointments-icon {
-    font-size: 20px;
-    vertical-align: middle;
-    margin-right: 5px;
-    color: white;
-    position: relative;
-    top: -2px;
-  }
-
-  .profile-icon {
-    font-size: 20px;
-    vertical-align: middle;
-    margin-right: 5px;
-    color: white;
-    position: relative;
-    top: -2px;
-  }
+}
