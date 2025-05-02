@@ -25,7 +25,9 @@ const LoginForm = () => {
       });
       
       console.log('Login result:', response.data);
-
+// Store the userId in localStorage for later use
+      if (response.data.userId) {
+        localStorage.setItem('userId', response.data.userId);}
       
       
       if (response.data.redirect) {

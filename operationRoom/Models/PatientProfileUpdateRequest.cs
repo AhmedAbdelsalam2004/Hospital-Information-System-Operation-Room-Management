@@ -1,6 +1,9 @@
 ﻿public class PatientProfileUpdateRequest
 {
     public int Id { get; set; }
+    
+    public string Name { get; set; } // <-- Add this
+
     public string Gender { get; set; }
     public string BloodGroup { get; set; }
     public string Insurance { get; set; }

@@ -11,6 +11,10 @@ function Navbar() {
 
   const handleLogout = () => {
     setTimeout(() => {
+        localStorage.removeItem('userId');
+        // Optionally clear all storage
+        // localStorage.clear();
+        // sessionStorage.clear();
         navigate('/');
       }, 300);
   };

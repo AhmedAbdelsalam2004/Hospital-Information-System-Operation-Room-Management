@@ -411,6 +411,7 @@ app.MapPut("/patient-profile", async (HttpRequest request, ILogger<Program> logg
 {
     try
     {
+        
         var form = await request.ReadFromJsonAsync<PatientProfileUpdateRequest>();
         
         if (form == null)
@@ -422,12 +423,27 @@ app.MapPut("/patient-profile", async (HttpRequest request, ILogger<Program> logg
         
         try
         {
+            // Split the full name into first and last name
+            string firstName = "";
+            string lastName = "";
+
+            if (!string.IsNullOrWhiteSpace(form.Name))
+            {
+                var nameParts = form.Name.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+                firstName = nameParts.Length > 0 ? nameParts[0] : "";
+                lastName = nameParts.Length > 1 ? nameParts[1] : "";
+                
+                Console.WriteLine(lastName);
+            }
             // Update users table
             var userCmd = new NpgsqlCommand(
                 @"UPDATE users 
-                  SET gender = @gender, address = @address, email = @email
-                  WHERE id = @userId", conn, transaction);
-                
+                    SET  gender =fname = @fname, lname = @lname, @gender, address = @address, email = @email
+                    WHERE id = @userId", conn, transaction);
+
+            //fname = @fname, lname = @lname,
+            userCmd.Parameters.AddWithValue("fname", firstName);
+            userCmd.Parameters.AddWithValue("lname", lastName);
             userCmd.Parameters.AddWithValue("gender", form.Gender);
             userCmd.Parameters.AddWithValue("address", form.Address);
             userCmd.Parameters.AddWithValue("email", form.EmailAddress);
