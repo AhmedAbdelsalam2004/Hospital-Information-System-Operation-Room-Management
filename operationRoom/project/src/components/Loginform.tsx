@@ -4,6 +4,7 @@ import axios from 'axios';
 import './Loginform.css';
 import doctorIcon from '../assets/doctor-icon.png';
 import patientIcon from '../assets/patient-icon.png';
+import { FaEye, FaEyeSlash } from 'react-icons/fa';
 
 const LoginForm = () => {
   const [email, setEmail] = useState('');
@@ -11,6 +12,7 @@ const LoginForm = () => {
   const [error, setError] = useState('');
   const [selectedUserType, setSelectedUserType] = useState(null);
   const navigate = useNavigate();
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -28,7 +30,7 @@ const LoginForm = () => {
         navigate(response.data.redirect);
       } else if (response.data.success) {
         console.log('Login successful');
-        navigate('/dashboard');
+        navigate('/patient-profile');
       }
     } catch (error) {
       if (error.response) {
@@ -79,19 +81,25 @@ const LoginForm = () => {
         
         <div className="form-group">
           <label htmlFor="password">Password</label>
-          <input
-            type="password"
-            id="password"
-            placeholder="Value"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
+          <div style={{ position: 'relative' }}>
+            <input
+              type={showPassword ? 'text' : 'password'}
+              id="password"
+              placeholder="Value"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <span className="showpassword"
+              onClick={() => setShowPassword(!showPassword)}
+            >
+              {showPassword ? <FaEye /> : <FaEyeSlash />}
+            </span>
+          </div>
         </div>
-        
+       
         <button type="submit" className="sign-in-btn">Sign In</button>
        
-        
         <div className="register-section">
           <p>You Don't have account? Register As</p>
           <div className="user-types">

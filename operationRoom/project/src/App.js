@@ -12,7 +12,7 @@ function App() {
         <Route path="/" element={<LogInPage />} />
         <Route path="/doctor-register" element={<DoctorRegistrationPage/>} />
         <Route path="/patient-register" element={<PatientRegistrationPage/>} />
-        {/* <Route path="/patient-profile" element={<PatientProfilePage/>} /> */}
+        <Route path="/patient-profile" element={<PatientProfilePage/>} />
       </Routes>
     </Router>
   );

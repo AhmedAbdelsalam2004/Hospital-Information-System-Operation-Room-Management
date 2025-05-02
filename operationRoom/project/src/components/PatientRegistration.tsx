@@ -3,10 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './Registration.css';
 import patientIcon from '../assets/patient-icon.png';
+import { FaEye, FaEyeSlash } from 'react-icons/fa';
 
 const PatientRegistration = () => {
   const navigate = useNavigate();
-
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -86,14 +88,27 @@ const PatientRegistration = () => {
   const insuranceOptions = ['Private', 'Medicare', 'Medicaid', 'None', 'Other'];
   const maritalStatusOptions = ['Single', 'Married', 'Divorced', 'Widowed'];
 
+  // CSS to hide the browser's built-in password visibility toggle
+  const passwordInputStyle = {
+    "&::-ms-reveal, &::-ms-clear": {
+      display: "none"
+    },
+    "&::-webkit-contacts-auto-fill-button, &::-webkit-credentials-auto-fill-button": {
+      visibility: "hidden",
+      display: "none !important",
+      pointerEvents: "none",
+      height: 0,
+      width: 0,
+      margin: 0
+    }
+  };
+
   return (
     <div className="registration-container">
       <div className="registration-card">
         <div className="registration-header">
           <img src={patientIcon} alt="Patient" className="registration-icon" />
         </div>
-
-       
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
@@ -111,29 +126,48 @@ const PatientRegistration = () => {
 
           <div className="form-group">
             <label htmlFor="password">Password</label>
-            <input
-              type="password"
-              id="password"
-              name="password"
-              placeholder="Must be at least 8 characters long"
-              value={formData.password}
-              onChange={handleChange}
-              required
-            />
+            <div style={{ position: 'relative' }}>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                id="password"
+                name="password"
+                placeholder="Must be at least 8 characters"
+                value={formData.password}
+                onChange={handleChange}
+                required
+                autoComplete="new-password"
+                
+              />
+              <span className="showpassword"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? <FaEye /> : <FaEyeSlash />}
+              </span>
+            </div>
           </div>
 
           <div className="form-group">
             <label htmlFor="confirmPassword">Confirm Password</label>
-            <input
-              type="password"
-              id="confirmPassword"
-              name="confirmPassword"
-              placeholder="Confirm Password"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              required
-            />
+            <div style={{ position: 'relative' }}>
+              <input
+                type={showConfirmPassword ? 'text' : 'password'}
+                id="confirmPassword"
+                name="confirmPassword"
+                placeholder="Confirm Password"
+                value={formData.confirmPassword}
+                onChange={handleChange}
+                required
+                autoComplete="new-password"
+             
+              />
+              <span className="showpassword"
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+              >
+                {showConfirmPassword ? <FaEye /> : <FaEyeSlash />}
+              </span>
+            </div>
           </div>
+          
           {error && <div className="error-message">{error}</div>}
 
           <div className="form-row">
