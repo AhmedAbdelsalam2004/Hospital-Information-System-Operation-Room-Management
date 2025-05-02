@@ -438,10 +438,9 @@ app.MapPut("/patient-profile", async (HttpRequest request, ILogger<Program> logg
             // Update users table
             var userCmd = new NpgsqlCommand(
                 @"UPDATE users 
-                    SET  gender =fname = @fname, lname = @lname, @gender, address = @address, email = @email
+                    SET fname = @fname, lname = @lname,gender = @gender, address = @address, email = @email
                     WHERE id = @userId", conn, transaction);
-
-            //fname = @fname, lname = @lname,
+            
             userCmd.Parameters.AddWithValue("fname", firstName);
             userCmd.Parameters.AddWithValue("lname", lastName);
             userCmd.Parameters.AddWithValue("gender", form.Gender);
