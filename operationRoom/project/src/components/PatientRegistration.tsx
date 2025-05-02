@@ -88,20 +88,7 @@ const PatientRegistration = () => {
   const insuranceOptions = ['Private', 'Medicare', 'Medicaid', 'None', 'Other'];
   const maritalStatusOptions = ['Single', 'Married', 'Divorced', 'Widowed'];
 
-  // CSS to hide the browser's built-in password visibility toggle
-  const passwordInputStyle = {
-    "&::-ms-reveal, &::-ms-clear": {
-      display: "none"
-    },
-    "&::-webkit-contacts-auto-fill-button, &::-webkit-credentials-auto-fill-button": {
-      visibility: "hidden",
-      display: "none !important",
-      pointerEvents: "none",
-      height: 0,
-      width: 0,
-      margin: 0
-    }
-  };
+ 
 
   return (
     <div className="registration-container">
