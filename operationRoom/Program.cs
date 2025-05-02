@@ -46,37 +46,52 @@ if (!app.Environment.IsDevelopment())
     return digitsOnly;
 }
 
-app.MapPost("/login", async (LoginRequest request) =>
-{
-    if (string.IsNullOrEmpty(request.Email) || string.IsNullOrEmpty(request.Password))
-        return Results.BadRequest("Email and password are required");
+ app.MapPost("/login", async (LoginRequest request) =>
+ {
+     if (string.IsNullOrEmpty(request.Email) || string.IsNullOrEmpty(request.Password))
+         return Results.BadRequest("Email and password are required");
 
-    try
-    {
-        await using var conn = new NpgsqlConnection(connectionString);
-        await conn.OpenAsync();
-        var cmd = new NpgsqlCommand(
-            "SELECT id, email, password, fname, lname, gender, usertype FROM users WHERE email = @email",
-            conn);
-        cmd.Parameters.AddWithValue("email", request.Email);
-        await using var reader = await cmd.ExecuteReaderAsync();
-        if (!await reader.ReadAsync())
-            return Results.Unauthorized();
-        var storedPassword = reader.GetString(2);
-        var verifyPassword = PasswordGen.VerifyHashedPassword(null, storedPassword, request.Password);
+     try
+     {
+         await using var conn = new NpgsqlConnection(connectionString);
+         await conn.OpenAsync();
+         var cmd = new NpgsqlCommand(
+             "SELECT id, email, password, fname, lname, gender, usertype FROM users WHERE email = @email",
+             conn);
+         cmd.Parameters.AddWithValue("email", request.Email);
+         await using var reader = await cmd.ExecuteReaderAsync();
+         if (!await reader.ReadAsync())
+             return Results.Unauthorized();
+            
+         var userId = reader.GetInt32(0);
+         var storedPassword = reader.GetString(2);
+         var userType = reader.GetString(6); // Get the user type at position 6
+         var verifyPassword = PasswordGen.VerifyHashedPassword(null, storedPassword, request.Password);
         
-        // WARNING: This is insecure - you should use password hashing
-        if (verifyPassword != PasswordVerificationResult.Success)
-        {
-            return Results.Unauthorized();
-        }
-        return Results.Ok(new { message = "Login successful" });
-    }
-    catch (Exception ex)
-    {
-        return Results.Problem(ex.Message);
-    }
-});
+         // WARNING: This is insecure - you should use password hashing
+         if (verifyPassword != PasswordVerificationResult.Success)
+         {
+             return Results.Unauthorized();
+         }
+        
+         // Determine the appropriate redirect based on user type
+         string redirectPath = userType.ToLower() == "patient" 
+             ? "/patient-profile" 
+             : "/doctor-profile";
+            
+         return Results.Ok(new { 
+             success = true,
+             message = "Login successful", 
+             userId = userId,
+             userType = userType,
+             redirect = redirectPath
+         });
+     }
+     catch (Exception ex)
+     {
+         return Results.Problem(ex.Message);
+     }
+ });
 
 /*app.MapPost("/doctor-register", async (HttpRequest request) =>
 {*/
@@ -89,7 +104,7 @@ app.MapPost("/doctor-register", async (HttpRequest request, ILogger<Program> log
     if (form == null)
         return Results.BadRequest("Form is empty");
 
-    // ✅ 1. Validate before doing anything else
+    // âœ… 1. Validate before doing anything else
     var validationContext = new ValidationContext(form);
     var validationResults = new List<ValidationResult>();
     bool isValid = Validator.TryValidateObject(form, validationContext, validationResults, true);
@@ -100,7 +115,7 @@ app.MapPost("/doctor-register", async (HttpRequest request, ILogger<Program> log
         return Results.BadRequest(new { errors });
     }
 
-    // ✅ 2. Only connect to database after validation passes
+    // âœ… 2. Only connect to database after validation passes
     try
     {
         await using var conn = new NpgsqlConnection(connectionString);
@@ -212,7 +227,7 @@ app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> lo
     if (form == null)
         return Results.BadRequest("Form is empty");
 
-    // ✅ 1. Validate before doing anything else
+    // âœ… 1. Validate before doing anything else
     var validationContext = new ValidationContext(form);
     var validationResults = new List<ValidationResult>();
     bool isValid = Validator.TryValidateObject(form, validationContext, validationResults, true);
@@ -223,7 +238,7 @@ app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> lo
         return Results.BadRequest(new { errors });
     }
 
-    // ✅ 2. Only connect to database after validation passes
+    // âœ… 2. Only connect to database after validation passes
     try
     {
         await using var conn = new NpgsqlConnection(connectionString);
@@ -324,6 +339,139 @@ app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> lo
         return Results.Problem("Something went wrong during registration. Please try again.");
     }
 });
+
+// Add this GET endpoint to fetch patient profile data
+app.MapGet("/patient-profile", async (HttpRequest request, ILogger<Program> logger) =>
+{
+    // Get user ID from query parameter
+    string userIdParam = request.Query["userId"];
+    if (string.IsNullOrEmpty(userIdParam) || !int.TryParse(userIdParam, out int userId))
+    {
+        return Results.BadRequest("Valid user ID is required");
+    }
+
+    try
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+
+        var cmd = new NpgsqlCommand(
+            @"SELECT 
+                u.id, u.fname, u.lname, u.gender, u.birthdate, u.email, u.address, u.ssn,
+                p.bloodgroup, p.insurance, p.chroincdiseases
+              FROM users u
+              JOIN patient p ON u.id = p.id
+              WHERE u.id = @userId", conn);
+        
+        cmd.Parameters.AddWithValue("userId", userId);
+        
+        await using var reader = await cmd.ExecuteReaderAsync();
+        
+        if (!await reader.ReadAsync())
+        {
+            return Results.NotFound("Patient not found");
+        }
+        
+        // Get phone number in a separate query
+        await using var conn2 = new NpgsqlConnection(connectionString);
+        await conn2.OpenAsync();
+        var phoneCmd = new NpgsqlCommand(
+            "SELECT number FROM patientphonenumbers WHERE pid = @pid LIMIT 1", conn2);
+        phoneCmd.Parameters.AddWithValue("pid", userId);
+        var phoneNumber = await phoneCmd.ExecuteScalarAsync() as string ?? "";
+
+        // Format the response
+        var response = new {
+            id = reader.GetInt32(0),
+            firstName = reader.GetString(1),
+            lastName = reader.GetString(2),
+            name = $"{reader.GetString(1)} {reader.GetString(2)}",
+            gender = reader.GetString(3),
+            birthdate = reader.GetDateTime(4).ToString("yyyy-MM-dd"),
+            email = reader.GetString(5),
+            address = reader.IsDBNull(6) ? "" : reader.GetString(6),
+            ssn = reader.IsDBNull(7) ? "" : reader.GetString(7),
+            bloodGroup = reader.GetString(8),
+            insurance = reader.GetString(9),
+            chronicDiseases = reader.IsDBNull(10) ? "" : reader.GetString(10),
+            phoneNumber = phoneNumber
+        };
+        
+        return Results.Ok(response);
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Error fetching patient profile");
+        return Results.Problem("Error retrieving patient data");
+    }
+});
+
+// Add this PUT endpoint to update patient profile
+app.MapPut("/patient-profile", async (HttpRequest request, ILogger<Program> logger) =>
+{
+    try
+    {
+        var form = await request.ReadFromJsonAsync<PatientProfileUpdateRequest>();
+        
+        if (form == null)
+            return Results.BadRequest("Invalid data");
+            
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+        await using var transaction = await conn.BeginTransactionAsync();
+        
+        try
+        {
+            // Update users table
+            var userCmd = new NpgsqlCommand(
+                @"UPDATE users 
+                  SET gender = @gender, address = @address, email = @email
+                  WHERE id = @userId", conn, transaction);
+                
+            userCmd.Parameters.AddWithValue("gender", form.Gender);
+            userCmd.Parameters.AddWithValue("address", form.Address);
+            userCmd.Parameters.AddWithValue("email", form.EmailAddress);
+            userCmd.Parameters.AddWithValue("userId", form.Id);
+            await userCmd.ExecuteNonQueryAsync();
+            
+            // Update patient table
+            var patientCmd = new NpgsqlCommand(
+                @"UPDATE patient
+                  SET bloodgroup = @bloodGroup, insurance = @insurance
+                  WHERE id = @userId", conn, transaction);
+                
+            patientCmd.Parameters.AddWithValue("bloodGroup", form.BloodGroup);
+            patientCmd.Parameters.AddWithValue("insurance", form.Insurance);
+            patientCmd.Parameters.AddWithValue("userId", form.Id);
+            await patientCmd.ExecuteNonQueryAsync();
+            
+            // Update phone number
+            var phoneCmd = new NpgsqlCommand(
+                @"UPDATE patientphonenumbers
+                  SET number = @phoneNumber
+                  WHERE pid = @userId", conn, transaction);
+                
+            phoneCmd.Parameters.AddWithValue("phoneNumber", form.PhoneNumber);
+            phoneCmd.Parameters.AddWithValue("userId", form.Id);
+            await phoneCmd.ExecuteNonQueryAsync();
+            
+            await transaction.CommitAsync();
+            return Results.Ok(new { message = "Profile updated successfully" });
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
+            logger.LogError(ex, "Error updating patient profile");
+            throw;
+        }
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Unexpected error updating profile");
+        return Results.Problem("Something went wrong while updating profile");
+    }
+});
+
 
 
 
