@@ -33,7 +33,8 @@ function PatientProfile() {
 
       setPatientData({
         name:
-          response.data.name || `${response.data.firstName} ${response.data.lastName}`,
+          response.data.name ||
+          `${response.data.firstName} ${response.data.lastName}`,
         nationalID: response.data.ssn || "",
         gender: response.data.gender || "",
         bloodGroup: response.data.bloodGroup || "",
