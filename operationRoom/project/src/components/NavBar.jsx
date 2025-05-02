@@ -1,23 +1,35 @@
-// Navbar.jsx
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import './NavBar.css';
+import { LuLogOut } from "react-icons/lu";
+import { FaUserDoctor } from "react-icons/fa6";
+import { SlCalender } from "react-icons/sl";
+import { CgProfile } from "react-icons/cg";
 
-function Navbar(){
-    return (
-        <nav className="navbar">
-        <div className="logo">
-            <span>THE</span>
-            <br />
-            <span>LANNISTERS</span>
-        </div>
-        <div className="nav-links">
-            <a href="#" className="active">Profile</a>
-            <a href="#">Appointments</a>
-            <a href="#">Doctors</a>
-            <a href="#" className="logout">LogOut</a>
-        </div>
-        </nav>
-    );
+function Navbar() {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    setTimeout(() => {
+        navigate('/');
+      }, 300);
+  };
+
+  return (
+    <nav className="navbar">
+      <div className="logo">
+        <span>THE</span>
+        <br />
+        <span>LANNISTERS</span>
+      </div>
+      <div className="nav-links">
+        <a href="#" className="active"> <CgProfile className='profile-icon'/>Profile</a>
+        <a href="#"><SlCalender className='appointments-icon'/>Appointments</a>
+        <a href="#"><FaUserDoctor className='doctor-icon'/>Doctors</a>
+        <a onClick={handleLogout} className="logout" style={{ cursor: 'pointer' }}><LuLogOut className="logout-icon"/> LogOut</a>
+      </div>
+    </nav>
+  );
 }
 
 export default Navbar;

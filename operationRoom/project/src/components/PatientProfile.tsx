@@ -1,11 +1,8 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import "./PatientProfile.css";
 import NavBar from "./NavBar.jsx";
 
 function PatientProfile() {
-  const navigate = useNavigate();
-
   const [patientData, setPatientData] = useState({
     name: "",
     nationalID: "",
@@ -80,30 +77,33 @@ function PatientProfile() {
               <label>Blood Group:</label>
               {isEditing ? (
                 <select
-                value={patientData.bloodGroup}
-                onChange={(e) =>
-                  setPatientData({ ...patientData, bloodGroup: e.target.value })
-                }
-                style={{
-                  width: "237px",
-                  padding: "8px",
-                  border: "1px solid #e0e0e0",
-                  borderRadius: "4px",
-                  backgroundColor: "white",
-                  marginRight: "50px",
-                }}
-              >
-                <option value="">Select blood group</option>
-                <option value="A+">A+</option>
-                <option value="A-">A-</option>
-                <option value="B+">B+</option>
-                <option value="B-">B-</option>
-                <option value="O+">O+</option>
-                <option value="O-">O-</option>
-                <option value="AB+">AB+</option>
-                <option value="AB-">AB-</option>
-              </select>
-            ): (
+                  value={patientData.bloodGroup}
+                  onChange={(e) =>
+                    setPatientData({
+                      ...patientData,
+                      bloodGroup: e.target.value,
+                    })
+                  }
+                  style={{
+                    width: "237px",
+                    padding: "8px",
+                    border: "1px solid #e0e0e0",
+                    borderRadius: "4px",
+                    backgroundColor: "white",
+                    marginRight: "50px",
+                  }}
+                >
+                  <option value="">Select blood group</option>
+                  <option value="A+">A+</option>
+                  <option value="A-">A-</option>
+                  <option value="B+">B+</option>
+                  <option value="B-">B-</option>
+                  <option value="O+">O+</option>
+                  <option value="O-">O-</option>
+                  <option value="AB+">AB+</option>
+                  <option value="AB-">AB-</option>
+                </select>
+              ) : (
                 <input disabled value={patientData.bloodGroup} />
               )}
             </div>
