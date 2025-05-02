@@ -33,7 +33,8 @@ function PatientProfile() {
 
       setPatientData({
         name:
-          response.data.name || `${response.data.firstName} ${response.data.lastName}`,
+          response.data.name ||
+          `${response.data.firstName} ${response.data.lastName}`,
         nationalID: response.data.ssn || "",
         gender: response.data.gender || "",
         bloodGroup: response.data.bloodGroup || "",
@@ -299,9 +300,6 @@ function PatientProfile() {
               <div className="row">
                 <label>Email address:</label>
                 <input disabled value={patientData.emailAddress} />
-                <button className="edit-button" onClick={HandleEdit}>
-                  {isEditing ? "Save Changes" : "Edit profile"}
-                </button>
               </div>
 
               <div className="row">
@@ -320,6 +318,9 @@ function PatientProfile() {
                 ) : (
                   <input disabled value={patientData.address} />
                 )}
+                <button className="edit-button" onClick={HandleEdit}>
+                  {isEditing ? "Save Changes" : "Edit profile"}
+                </button>
               </div>
             </section>
           </>

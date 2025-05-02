@@ -6,6 +6,7 @@ import { FaUserDoctor } from "react-icons/fa6";
 import { SlCalender } from "react-icons/sl";
 import { CgProfile } from "react-icons/cg";
 import { FaHome } from "react-icons/fa";
+import { FaPhoneAlt } from "react-icons/fa";
 
 function Navbar({ page }) {
   const navigate = useNavigate();
@@ -52,17 +53,7 @@ function Navbar({ page }) {
               <FaHome className="home-icon" /> Home
             </a>
             <a href="#">
-              <SlCalender className="contact-icon" /> Contact us
-            </a>
-            <a href="#">
-              <FaUserDoctor className="doctor-icon" /> Doctors
-            </a>
-            <a
-              onClick={handleLogout}
-              className="logout"
-              style={{ cursor: "pointer" }}
-            >
-              <LuLogOut className="logout-icon" /> LogOut
+              <FaPhoneAlt className="contact-icon" /> Contact us
             </a>
           </>
         )}
