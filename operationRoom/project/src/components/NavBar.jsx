@@ -13,8 +13,9 @@ function Navbar({ page }) {
 
   const handleLogout = () => {
     setTimeout(() => {
-      navigate("/");
-    }, 300);
+        localStorage.removeItem('userId');
+        navigate('/');
+      }, 300);
   };
 
   return (

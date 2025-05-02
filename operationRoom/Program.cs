@@ -5,13 +5,18 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore.Query.Internal;
 using Npgsql;
 using System.Text.RegularExpressions;
-
+using Microsoft.AspNetCore.Http.Json;
 using operationRoom.Models;
 
 // Use configuration instead
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole(); // Add console logging
+builder.Services.Configure<JsonOptions>(options => {
+    options.SerializerOptions.Converters.Add(new ByteArrayConverter());
+});
+
+
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 var PasswordGen = new PasswordHasher<string>();
 builder.Services.AddCors(options =>
@@ -45,6 +50,9 @@ if (!app.Environment.IsDevelopment())
         digitsOnly = digitsOnly.Substring(0, 14);
     return digitsOnly;
 }
+
+
+
 
  app.MapPost("/login", async (LoginRequest request) =>
  {
@@ -357,11 +365,11 @@ app.MapGet("/patient-profile", async (HttpRequest request, ILogger<Program> logg
 
         var cmd = new NpgsqlCommand(
             @"SELECT 
-                u.id, u.fname, u.lname, u.gender, u.birthdate, u.email, u.address, u.ssn,
-                p.bloodgroup, p.insurance, p.chroincdiseases
-              FROM users u
-              JOIN patient p ON u.id = p.id
-              WHERE u.id = @userId", conn);
+        u.id, u.fname, u.lname, u.gender, u.birthdate, u.email, u.address, u.ssn,
+        p.bloodgroup, p.insurance, p.chroincdiseases, u.picture
+      FROM users u
+      JOIN patient p ON u.id = p.id
+      WHERE u.id = @userId", conn);
         
         cmd.Parameters.AddWithValue("userId", userId);
         
@@ -381,6 +389,8 @@ app.MapGet("/patient-profile", async (HttpRequest request, ILogger<Program> logg
         var phoneNumber = await phoneCmd.ExecuteScalarAsync() as string ?? "";
 
         // Format the response
+        var profileImage = reader.IsDBNull(11) ? null : Convert.ToBase64String((byte[])reader["picture"]);
+
         var response = new {
             id = reader.GetInt32(0),
             firstName = reader.GetString(1),
@@ -394,7 +404,8 @@ app.MapGet("/patient-profile", async (HttpRequest request, ILogger<Program> logg
             bloodGroup = reader.GetString(8),
             insurance = reader.GetString(9),
             chronicDiseases = reader.IsDBNull(10) ? "" : reader.GetString(10),
-            phoneNumber = phoneNumber
+            phoneNumber = phoneNumber,
+            profileImage = profileImage != null ? $"data:image/png;base64,{profileImage}" : null
         };
         
         return Results.Ok(response);
@@ -412,63 +423,78 @@ app.MapPut("/patient-profile", async (HttpRequest request, ILogger<Program> logg
     try
     {
         var form = await request.ReadFromJsonAsync<PatientProfileUpdateRequest>();
-        
-        if (form == null)
-            return Results.BadRequest("Invalid data");
-            
+        if (form == null) return Results.BadRequest("Invalid data");
+
         await using var conn = new NpgsqlConnection(connectionString);
         await conn.OpenAsync();
-        await using var transaction = await conn.BeginTransactionAsync();
         
+        using var transaction = await conn.BeginTransactionAsync();
         try
         {
+            // Split name
+            var nameParts = form.Name?.Trim().Split(' ', 2) ?? Array.Empty<string>();
+            var firstName = nameParts.Length > 0 ? nameParts[0] : "";
+            var lastName = nameParts.Length > 1 ? nameParts[1] : "";
+
             // Update users table
             var userCmd = new NpgsqlCommand(
                 @"UPDATE users 
-                  SET gender = @gender, address = @address, email = @email
-                  WHERE id = @userId", conn, transaction);
-                
+                SET fname = @fname, lname = @lname, gender = @gender, 
+                    address = @address, email = @email, picture = @picture
+                WHERE id = @userId", conn, transaction);
+            
+            // Convert Base64 to byte[]
+            byte[] imageBytes = Array.Empty<byte>();
+            if (!string.IsNullOrEmpty(form.profileImage))
+            {
+                var base64Data = form.profileImage.Split(',').Last();
+                imageBytes = Convert.FromBase64String(base64Data);
+            }
+
+            userCmd.Parameters.AddWithValue("fname", firstName);
+            userCmd.Parameters.AddWithValue("lname", lastName);
             userCmd.Parameters.AddWithValue("gender", form.Gender);
             userCmd.Parameters.AddWithValue("address", form.Address);
             userCmd.Parameters.AddWithValue("email", form.EmailAddress);
+            userCmd.Parameters.AddWithValue("picture", imageBytes);
             userCmd.Parameters.AddWithValue("userId", form.Id);
             await userCmd.ExecuteNonQueryAsync();
-            
+
             // Update patient table
             var patientCmd = new NpgsqlCommand(
                 @"UPDATE patient
-                  SET bloodgroup = @bloodGroup, insurance = @insurance
-                  WHERE id = @userId", conn, transaction);
-                
+                SET bloodgroup = @bloodGroup, insurance = @insurance
+                WHERE id = @userId", conn, transaction);
+            
             patientCmd.Parameters.AddWithValue("bloodGroup", form.BloodGroup);
             patientCmd.Parameters.AddWithValue("insurance", form.Insurance);
             patientCmd.Parameters.AddWithValue("userId", form.Id);
             await patientCmd.ExecuteNonQueryAsync();
-            
-            // Update phone number
+
+            // Update phone number (SAME CONNECTION)
             var phoneCmd = new NpgsqlCommand(
                 @"UPDATE patientphonenumbers
-                  SET number = @phoneNumber
-                  WHERE pid = @userId", conn, transaction);
-                
+                SET number = @phoneNumber
+                WHERE pid = @userId", conn, transaction);
+            
             phoneCmd.Parameters.AddWithValue("phoneNumber", form.PhoneNumber);
             phoneCmd.Parameters.AddWithValue("userId", form.Id);
             await phoneCmd.ExecuteNonQueryAsync();
-            
+
             await transaction.CommitAsync();
             return Results.Ok(new { message = "Profile updated successfully" });
         }
         catch (Exception ex)
         {
             await transaction.RollbackAsync();
-            logger.LogError(ex, "Error updating patient profile");
-            throw;
+            logger.LogError(ex, "Transaction error");
+            return Results.Problem("Database update failed");
         }
     }
     catch (Exception ex)
     {
-        logger.LogError(ex, "Unexpected error updating profile");
-        return Results.Problem("Something went wrong while updating profile");
+        logger.LogError(ex, "Global error");
+        return Results.Problem("Internal server error");
     }
 });
 
