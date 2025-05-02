@@ -100,12 +100,7 @@
   font-family: monospace;
   font-size: 15px;
 }
-.error-message {
-  color: rgb(65, 5, 58);
-  text-align: center;
-  margin-bottom: 10px;
-  font-weight: bold;
-}
+
 .showpassword {
     position: absolute;
     right: 30px;
@@ -127,4 +122,69 @@ input[type="password"]::-webkit-contacts-auto-fill-button {
   height: 0;
   width: 0;
   margin: 0;
+}
+.error-message {
+  color: #9E36AC;
+  font-size: 12px;
+  margin-bottom: 10px;
+  text-align: center;
+  font-weight: bold;
+}
+.input-error {
+  border: 1px solid #9E36AC !important;
+  background-color: #fff0f0;
+}
+
+.field-error-message {
+  color: #9E36AC;
+  font-size: 0.8rem;
+  margin-top: 4px;
+  font-weight: 500;
+}
+.Marital-Status{
+  width:96%;
+}
+.registration-card {
+  background-color: #EAE9E9;
+  border-radius: 20px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  width: 90%;
+  max-width: 600px;
+  padding: 20px;
+  margin: 20px auto;
+  box-sizing: border-box;
+}
+
+
+@media (min-width: 1024px) {
+  .registration-card {
+    max-width: 600px; 
+    padding: 30px;
+  }
+}
+
+
+@media (max-width: 500px) {
+  .form-row,
+  .birthdate-row {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .form-group.half {
+    width: 100%;
+  }
+
+  .form-group input,
+  .form-group select {
+    width: 100%;
+  }
+
+  .register-btn {
+    width: 100%;
+  }
+
+  .showpassword {
+    right: 15px;
+  }
 }
