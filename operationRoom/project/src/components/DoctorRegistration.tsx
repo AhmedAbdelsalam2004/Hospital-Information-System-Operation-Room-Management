@@ -203,7 +203,7 @@ const DoctorRegistration = () => {
               type="email"
               id="email"
               name="email"
-              placeholder="Value"
+              placeholder="Email"
               value={formData.email}
               onChange={handleChange}
               required
