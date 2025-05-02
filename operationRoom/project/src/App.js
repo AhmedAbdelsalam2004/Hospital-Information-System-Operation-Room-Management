@@ -9,10 +9,10 @@ function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/" element={<LogInPage />} />
+        {/* <Route path="/" element={<LogInPage />} />
         <Route path="/doctor-register" element={<DoctorRegistrationPage/>} />
-        <Route path="/patient-register" element={<PatientRegistrationPage/>} />
-        {/* <Route path="/patient-profile" element={<PatientProfilePage/>} /> */}
+        <Route path="/patient-register" element={<PatientRegistrationPage/>} /> */}
+        <Route path="/" element={<PatientProfilePage/>} />
       </Routes>
     </Router>
   );
