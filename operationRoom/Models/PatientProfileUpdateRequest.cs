@@ -6,8 +6,8 @@
     public string bloodGroup { get; set; }
     public string insurance { get; set; }
     public string phoneNumber { get; set; }
-    public string emailAdress { get; set; }
-    public string adress { get; set; }
+    public string emailAddress { get; set; }
+    public string address { get; set; }
     public string profileImage { get; set; }  
  
 }

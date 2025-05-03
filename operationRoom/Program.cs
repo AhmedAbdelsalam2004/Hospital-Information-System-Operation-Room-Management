@@ -404,8 +404,8 @@ app.MapPut("/patient-profile", async (HttpRequest request, ILogger<Program> logg
             userCmd.Parameters.AddWithValue("fname", firstName);
             userCmd.Parameters.AddWithValue("lname", lastName);
             userCmd.Parameters.AddWithValue("gender", form.gender);
-            userCmd.Parameters.AddWithValue("address", form.adress);
-            userCmd.Parameters.AddWithValue("email", form.emailAdress);
+            userCmd.Parameters.AddWithValue("address", form.address);
+            userCmd.Parameters.AddWithValue("email", form.emailAddress);
             userCmd.Parameters.AddWithValue("picture", imageBytes);
             userCmd.Parameters.AddWithValue("userId", form.Id);
             await userCmd.ExecuteNonQueryAsync();
