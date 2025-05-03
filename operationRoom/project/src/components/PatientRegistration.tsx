@@ -156,7 +156,7 @@ const PatientRegistration = () => {
     try {
       const response = await axios.post('http://localhost:5267/patient-register', formData);
       alert('Registration successful!');
-      navigate('/');
+      navigate('/login');
     } catch (err) {
       setErrors({
         ...validationErrors,
