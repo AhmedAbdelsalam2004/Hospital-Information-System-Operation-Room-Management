@@ -12,8 +12,8 @@ function App() {
   return (
     <Router>
       <Routes>
-        {/* <Route path="/" element={<HomePage />} />  */}
-        <Route path="/" element={<LogInPage />} />
+        <Route path="/" element={<HomePage />} /> 
+        <Route path="/login" element={<LogInPage />} />
         <Route path="/doctor-register" element={<DoctorRegistrationPage />} />
         <Route path="/patient-register" element={<PatientRegistrationPage />} />
 

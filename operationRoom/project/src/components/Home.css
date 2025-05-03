@@ -1,39 +1,185 @@
 h1 {
-    font-size: 50px;
-    font-family: 'Zain';
-    font-style: bold;
-    margin-bottom: 20px;
-    margin-left: 40px;
-    color: black;
-  }
+  font-size: 50px;
+  font-family: "Zain";
+  font-style: bold;
+  margin-bottom: 20px;
+  margin-left: 60px;
+  color: black;
+}
 
+p {
+  font-size: 25px;
+  letter-spacing: 0.5px;
+  font-family: "Zain";
+  margin-bottom: 30px;
+  margin-left: 60px;
+  color: black;
+}
+
+.top-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-top: 30px;
+}
+
+.image-top {
+  width: 300px;
+  height: auto;
+  margin-right: 80px;
+}
+
+.middle-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 60px;
+  margin-bottom: 90px;
+  margin-right: 60px;
+}
+
+.image-middle {
+  width: 300px;
+  height: auto;
+  margin-left: 80px;
+  margin-top: 50px;
+  margin-bottom: 20px;
+}
+
+.btn-join {
+  background-color: #9e36ac;
+  color: black;
+  border: none;
+  padding: 10px 30px;
+  border-radius: 5px;
+  font-size: 20px;
+  font-style: bold;
+  cursor: pointer;
+  margin-top: 30px;
+  margin-left: 500px;
+}
+
+.btn-join:hover {
+  background-color: #7a2a8d;
+}
+
+.bottom-row {
+  display: flex;
+  margin-left: 20px;
+  margin-right: 20px;
+  border-radius: 35px;
+  flex-wrap: wrap; /* Changed from nowrap to wrap */
+  justify-content: center; /* Center the cards */
+  align-items: stretch; /* Make cards the same height */
+  background-color: rgba(217, 159, 225, 0.1);
+  width: calc(100% - 40px); /* Account for margins */
+  padding: 20px;
+}
+
+.bottom-card {
+  background-color: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  margin: 50px;
+  width: 300px;
+  height:  350px; /* Changed from fixed height to auto */
+  min-height: 350px; /* Minimum height */
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  transition: box-shadow 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.bottom-card:hover {
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+}
+
+.bottom-card p {
+  font-size: 25px;
+  font-family: "Zain";
+  margin-bottom: 10px;
+  margin-right: 20px; /* Reset margin */
+  margin-left: 20px; /* Reset margin */
+  text-align: center;
+  color: black;
+}
+
+.row-image-bed,
+.row-image-midkit,
+.row-image-clock {
+  width: 100px;
+  height: 100px;
+  margin-bottom: 20px;
+  margin-left: 0; /* Center images */
+  margin-right: 0;
+}
+
+.image-bottom {
+  width: 300px;
+  height: auto;
+  margin-top: 10px;
+  margin-left: 1200px;
+  float: left;
+}
+
+/* Responsive styles */
+@media (max-width: 1200px) {
+  .bottom-row {
+    justify-content: center;
+  }
+  
+  .btn-join {
+    margin-left: 0;
+    display: block;
+    margin: 30px auto;
+  }
+}
+
+@media (max-width: 768px) {
+  h1 {
+    font-size: 36px;
+    margin-left: 20px;
+  }
+  
   p {
-    font-size: 16px;
-    margin-bottom: 10px;
-    margin-left: 40px;
-    color: #666;
+    font-size: 20px;
+    margin-left: 20px;
   }
+  
+  .bottom-card {
+    margin: 15px;
+    width: calc(50% - 30px); /* Two cards per row on tablets */
+  }
+  
+  .image-top,
+  .image-middle {
+    margin: 20px auto;
+  }
+}
 
-.row-cards {
-    display: flex;
-    margin-bottom: 40px;
-    flex-wrap: nowrap;
-    align-items: center;
-    background-color: rgba(217, 159, 225, 0.1);
+@media (max-width: 500px) {
+  .bottom-card {
+    width: 100%; /* One card per row on mobile */
+    margin: 15px 0;
   }
-
-  .card {
-    background-color: #fff;
-    border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    padding: 20px;
-    margin: 40px;
-    width: 80%;
-    width: 400px;
+  
+  .bottom-row {
+    padding: 10px;
+    margin-left: 10px;
+    margin-right: 10px;
+    width: calc(100% - 20px);
   }
-
-.row-image {
-    width: 100px;
-    height: 100px;
-    margin-bottom: 10px;
+  
+  h1 {
+    font-size: 28px;
+    margin-left: 10px;
   }
+  
+  p {
+    font-size: 18px;
+    margin-left: 10px;
+  }
+}
