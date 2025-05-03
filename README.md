@@ -63,6 +63,11 @@ Step 5: Navigate to the root backend directory and run the .NET server:
 
 We used React.js in front to make:
 
+- **Home Page** – get an overview about the website.
+
+![homepage.jpeg](homepage.jpeg)
+
+
 - **Login Page** – Allows registered patients and doctors to securely log in.
 
 ![login.png](login.png)
