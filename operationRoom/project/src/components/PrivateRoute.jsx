@@ -6,7 +6,7 @@ const PrivateRoute = () => {
 
   
     if (!userId || !userType) {
-        return <Navigate to="/" />;
+        return <Navigate to="/login" />;
     }
 
     // If logged in but trying to access wrong profile
