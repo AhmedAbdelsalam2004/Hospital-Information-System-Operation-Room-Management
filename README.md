@@ -17,6 +17,37 @@ In this phase, we focused on:
   
 video link: https://drive.google.com/drive/folders/1Dor6Wa-wTO7PF5oWMS4aLC8ekvAEdTmE?usp=sharing
 
+## set up 
+
+Step 1: install Node.js from [official website](https://nodejs.org/en/download/)
+
+
+Step 2: Navigate to your frontend directory and install the required Node modules:
+
+  ```bash
+   cd operationRoom/project  # the front dir
+   npm install 
+  ```
+
+Step 3: Add Useful Packages
+  ```bash
+   npm install axios --save
+   npm install react-router-dom
+   npm install react-icons
+  ```
+
+Step 4: Run the frontend
+  ```bash
+   npm run start
+  ```
+
+Step 5: Navigate to the root backend directory and run the .NET server:
+  ```bash
+ cd ./operationRoom/
+ dotnet run 
+  ```
+
+
 ## Features Implemented
 
 ### Database Design
