@@ -15,7 +15,7 @@ In this phase, we focused on:
 - Designing the **database schema** for the selected department.
 - Implementing the **login**, **registration**, and **profile** pages for patients.
   
-video link: https://drive.google.com/drive/folders/1Dor6Wa-wTO7PF5oWMS4aLC8ekvAEdTmE?usp=sharing
+video: [Database-Team7-Phase 1-video](https://drive.google.com/drive/folders/1Dor6Wa-wTO7PF5oWMS4aLC8ekvAEdTmE?usp=sharing)
 
 ## set up 
 
