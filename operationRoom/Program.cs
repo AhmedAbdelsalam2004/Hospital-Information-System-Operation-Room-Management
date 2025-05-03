@@ -8,7 +8,6 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http.Json;
 using operationRoom.Models;
 
-// Use configuration instead
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole(); // Add console logging
@@ -23,7 +22,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("ReactPolicy", policy =>
     {
-        policy.WithOrigins("http://localhost:3000")  // This is the default port for React in development mode
+        policy.WithOrigins("http://localhost:3000")  
             .AllowAnyMethod()
             .AllowAnyHeader();
     });
@@ -41,17 +40,14 @@ if (!app.Environment.IsDevelopment())
 }
 
 
- static string GetRawSSN(string formattedSSN)
+static string GetRawSSN(string formattedSSN)
 {
     // Remove all non-digit characters
     string digitsOnly = Regex.Replace(formattedSSN, @"\D", "");
-    // Ensure it's at most 14 characters
     if (digitsOnly.Length > 14)
         digitsOnly = digitsOnly.Substring(0, 14);
     return digitsOnly;
 }
-
-
 
 
  app.MapPost("/login", async (LoginRequest request) =>
@@ -73,16 +69,14 @@ if (!app.Environment.IsDevelopment())
             
          var userId = reader.GetInt32(0);
          var storedPassword = reader.GetString(2);
-         var userType = reader.GetString(6); // Get the user type at position 6
+         var userType = reader.GetString(6); 
          var verifyPassword = PasswordGen.VerifyHashedPassword(null, storedPassword, request.Password);
         
-         // WARNING: This is insecure - you should use password hashing
          if (verifyPassword != PasswordVerificationResult.Success)
          {
              return Results.Unauthorized();
          }
         
-         // Determine the appropriate redirect based on user type
          string redirectPath = userType.ToLower() == "patient" 
              ? "/patient-profile" 
              : "/doctor-profile";
@@ -101,10 +95,6 @@ if (!app.Environment.IsDevelopment())
      }
  });
 
-/*app.MapPost("/doctor-register", async (HttpRequest request) =>
-{*/
-/*app.MapPost("/doctor-register", async (HttpRequest request) =>
-{*/
 app.MapPost("/doctor-register", async (HttpRequest request, ILogger<Program> logger) =>
 {
     var form = await request.ReadFromJsonAsync<DoctorRegisterRequest>();
@@ -112,7 +102,6 @@ app.MapPost("/doctor-register", async (HttpRequest request, ILogger<Program> log
     if (form == null)
         return Results.BadRequest("Form is empty");
 
-    // âœ… 1. Validate before doing anything else
     var validationContext = new ValidationContext(form);
     var validationResults = new List<ValidationResult>();
     bool isValid = Validator.TryValidateObject(form, validationContext, validationResults, true);
@@ -123,20 +112,17 @@ app.MapPost("/doctor-register", async (HttpRequest request, ILogger<Program> log
         return Results.BadRequest(new { errors });
     }
 
-    // âœ… 2. Only connect to database after validation passes
     try
     {
         await using var conn = new NpgsqlConnection(connectionString);
         await conn.OpenAsync();
         
-        // Important: Move the transaction INSIDE the try block, AFTER validation
         await using var transaction = await conn.BeginTransactionAsync();
 
         try 
         {
-            var securePassword = PasswordGen.HashPassword(null, form.Password); // Using null as the user object since we're just hashing
+            var securePassword = PasswordGen.HashPassword(null, form.Password); 
 
-            // Check if email already exists before inserting
             var checkCmd = new NpgsqlCommand(
                 "SELECT 1 FROM users WHERE email = @Email", conn, transaction);
             checkCmd.Parameters.AddWithValue("Email", form.Email);
@@ -147,21 +133,21 @@ app.MapPost("/doctor-register", async (HttpRequest request, ILogger<Program> log
                 return Results.Conflict("Email already exists");
             }
 
-            // Insert into users
             var userCmd = new NpgsqlCommand(
                 @"INSERT INTO users (email, password, fname, lname,ssn ,address, gender, birthdate, usertype)
                 VALUES (@email, @password, @fname, @lname, @ssn,@address, @gender, @birthdate, 'doctor')
                 RETURNING id;", conn, transaction);
+            
+            string rawSSN = GetRawSSN(form.ssn);
+            var birthdate = $"{form.BirthYear}-{form.BirthMonth.PadLeft(2, '0')}-{form.BirthDay.PadLeft(2, '0')}";
 
             userCmd.Parameters.AddWithValue("email", form.Email);
             userCmd.Parameters.AddWithValue("password", securePassword);
             userCmd.Parameters.AddWithValue("fname", form.FirstName);
             userCmd.Parameters.AddWithValue("lname", form.LastName);
-            string rawSSN = GetRawSSN(form.ssn);
             userCmd.Parameters.AddWithValue("ssn", rawSSN);
             userCmd.Parameters.AddWithValue("address", form.Address);
             userCmd.Parameters.AddWithValue("gender", form.Gender);
-            var birthdate = $"{form.BirthYear}-{form.BirthMonth.PadLeft(2, '0')}-{form.BirthDay.PadLeft(2, '0')}";
             userCmd.Parameters.AddWithValue("birthdate", DateTime.Parse(birthdate));
 
             var userId = (int)await userCmd.ExecuteScalarAsync();
@@ -205,10 +191,9 @@ app.MapPost("/doctor-register", async (HttpRequest request, ILogger<Program> log
         }
         catch (Exception ex)
         {
-            // Ensure the transaction is rolled back on any exception
             await transaction.RollbackAsync();
             logger.LogError(ex, "Database operation failed during doctor registration");
-            throw; // Re-throw to be caught by outer try-catch
+            throw; 
         }
     }
     catch (Exception ex)
@@ -218,16 +203,6 @@ app.MapPost("/doctor-register", async (HttpRequest request, ILogger<Program> log
     }
 });
 
-
-
-
-
-
-
-
-
-//qqqqqqqqqqqqqqqqqqqqqqqqqq
-
 app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> logger) =>
 {
     var form = await request.ReadFromJsonAsync<PatientRegisterRequest>();
@@ -235,7 +210,6 @@ app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> lo
     if (form == null)
         return Results.BadRequest("Form is empty");
 
-    // âœ… 1. Validate before doing anything else
     var validationContext = new ValidationContext(form);
     var validationResults = new List<ValidationResult>();
     bool isValid = Validator.TryValidateObject(form, validationContext, validationResults, true);
@@ -246,13 +220,11 @@ app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> lo
         return Results.BadRequest(new { errors });
     }
 
-    // âœ… 2. Only connect to database after validation passes
     try
     {
         await using var conn = new NpgsqlConnection(connectionString);
         await conn.OpenAsync();
         
-        // Important: Move the transaction INSIDE the try block, AFTER validation
         await using var transaction = await conn.BeginTransactionAsync();
 
         try 
@@ -279,13 +251,12 @@ app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> lo
                   RETURNING id;",
                 conn, 
                 transaction);
-                
-            // Add parameters for users table
+            string rawSSN = GetRawSSN(form.ssn);
+
             userCmd.Parameters.AddWithValue("email", form.Email);
             userCmd.Parameters.AddWithValue("password", securePassword); 
             userCmd.Parameters.AddWithValue("fname", form.FirstName);
             userCmd.Parameters.AddWithValue("lname", form.LastName);
-            string rawSSN = GetRawSSN(form.ssn);
             userCmd.Parameters.AddWithValue("ssn", rawSSN);
             userCmd.Parameters.AddWithValue("address", form.Address);
             userCmd.Parameters.AddWithValue("gender", form.Gender);
@@ -319,7 +290,6 @@ app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> lo
             phoneCmd.Parameters.AddWithValue("phone", form.PhoneNumber);
             await phoneCmd.ExecuteNonQueryAsync();
 
-            // Only commit transaction if everything succeeded
             await transaction.CommitAsync();
             
             return Results.Ok(new { 
@@ -329,16 +299,14 @@ app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> lo
         }
         catch (PostgresException ex) when (ex.SqlState == "23505") // Unique violation
         {
-            // Ensure the transaction is rolled back on unique violation
             await transaction.RollbackAsync();
             return Results.Conflict("Email already exists");
         }
         catch (Exception ex)
         {
-            // Ensure the transaction is rolled back on any exception
             await transaction.RollbackAsync();
             logger.LogError(ex, "Database operation failed during patient registration");
-            throw; // Re-throw to be caught by outer try-catch
+            throw; 
         }
     }
     catch (Exception ex)
@@ -348,7 +316,6 @@ app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> lo
     }
 });
 
-// Add this GET endpoint to fetch patient profile data
 app.MapGet("/patient-profile", async (HttpRequest request, ILogger<Program> logger) =>
 {
     // Get user ID from query parameter
@@ -417,7 +384,6 @@ app.MapGet("/patient-profile", async (HttpRequest request, ILogger<Program> logg
     }
 });
 
-// Add this PUT endpoint to update patient profile
 app.MapPut("/patient-profile", async (HttpRequest request, ILogger<Program> logger) =>
 {
     try
@@ -471,7 +437,7 @@ app.MapPut("/patient-profile", async (HttpRequest request, ILogger<Program> logg
             patientCmd.Parameters.AddWithValue("userId", form.Id);
             await patientCmd.ExecuteNonQueryAsync();
 
-            // Update phone number (SAME CONNECTION)
+            // Update phone number
             var phoneCmd = new NpgsqlCommand(
                 @"UPDATE patientphonenumbers
                 SET number = @phoneNumber
@@ -497,9 +463,6 @@ app.MapPut("/patient-profile", async (HttpRequest request, ILogger<Program> logg
         return Results.Problem("Internal server error");
     }
 });
-
-
-
 
 
 app.MapStaticAssets();
