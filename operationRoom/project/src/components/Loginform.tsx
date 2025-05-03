@@ -26,18 +26,21 @@ const LoginForm = () => {
       
       console.log('Login result:', response.data);
       if (response.data.userId) {
-        localStorage.setItem('userId', response.data.userId);}
-      
-      
+        localStorage.setItem('userId', response.data.userId);
+        localStorage.setItem('userType', response.data.userType); 
+      }
+
       if (response.data.redirect) {
+        navigate(response.data.redirect); 
+      }
+    /*  if (response.data.redirect) {
         navigate(response.data.redirect);
       } else if (response.data.success) {
         console.log('Login successful');
         navigate('/patient-profile');
-      }
+      }*/
     } catch (error) {
       if (error.response) {
-        // Check if the error is specifically about incorrect password
         if (error.response.data.code === 'INVALID_PASSWORD') {
           setError('Incorrect password. Please try again.');
         } else if (error.response.data.code === 'USER_NOT_FOUND') {

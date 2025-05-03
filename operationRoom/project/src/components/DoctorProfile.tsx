@@ -4,7 +4,7 @@ import NavBar from "./NavBar.jsx";
 import axios from "axios";
 
 function DoctorProfile() {
-  const [patientData, setPatientData] = useState({
+  const [doctorData, setDoctorData] = useState({
     name: "",
     nationalID: "",
     gender: "",
@@ -23,14 +23,14 @@ function DoctorProfile() {
 
   const userId = localStorage.getItem("userId") || 1;
 
-  const fetchPatientData = useCallback(async () => {
+  const fetchDoctorData = useCallback(async () => {
     try {
       setLoading(true);
       const response = await axios.get(
-        `http://localhost:5267/patient-profile?userId=${userId}`
+        `http://localhost:5267/doctor-profile?userId=${userId}`
       );
 
-      setPatientData({
+      setDoctorData({
         name:
           response.data.name ||
           `${response.data.firstName} ${response.data.lastName}`,
@@ -53,8 +53,8 @@ function DoctorProfile() {
   }, [userId]);
 
   useEffect(() => {
-    fetchPatientData();
-  }, [fetchPatientData]);
+    fetchDoctorData();
+  }, [fetchDoctorData]);
 
   function HandleEdit() {
     if (isEditing) {
@@ -65,19 +65,19 @@ function DoctorProfile() {
   }
   const saveProfileChanges = async () => {
     try {
-      let base64Image = patientData.profileImage;
+      let base64Image = doctorData.profileImage;
 
-      if (patientData.profileImage instanceof File) {
+      if (doctorData.profileImage instanceof File) {
         // Validate file type
         if (
-          !["image/jpeg", "image/png"].includes(patientData.profileImage.type)
+          !["image/jpeg", "image/png"].includes(doctorData.profileImage.type)
         ) {
           setError("Only JPEG/PNG images allowed");
           return;
         }
 
         // Validate file size
-        if (patientData.profileImage.size > 2 * 1024 * 1024) {
+        if (doctorData.profileImage.size > 2 * 1024 * 1024) {
           setError("Image must be smaller than 2MB");
           return;
         }
@@ -86,20 +86,20 @@ function DoctorProfile() {
           const reader = new FileReader();
           reader.onloadend = () => resolve(reader.result as string);
           reader.onerror = reject;
-          reader.readAsDataURL(patientData.profileImage as File);
+          reader.readAsDataURL(doctorData.profileImage as File);
         });
       }
 
       const response = await axios.put(
-        "http://localhost:5267/patient-profile",
+        "http://localhost:5267/doctor-profile",
         {
           Id: userId,
-          Name: patientData.name,
-          Gender: patientData.gender,
-          department: patientData.department,
-          PhoneNumber: patientData.phoneNumber,
-          EmailAddress: patientData.emailAddress,
-          Address: patientData.address,
+          Name: doctorData.name,
+          Gender: doctorData.gender,
+          department: doctorData.department,
+          PhoneNumber: doctorData.phoneNumber,
+          EmailAddress: doctorData.emailAddress,
+          Address: doctorData.address,
           ProfileImage: base64Image, // Send Base64 string
         }
       );
@@ -132,12 +132,12 @@ function DoctorProfile() {
 
             <section className="profile-info">
               <div className="profile-image">
-                {patientData.profileImage ? (
+                {doctorData.profileImage ? (
                   <img
                     src={
-                      patientData.profileImage instanceof File
-                        ? URL.createObjectURL(patientData.profileImage)
-                        : patientData.profileImage
+                      doctorData.profileImage instanceof File
+                        ? URL.createObjectURL(doctorData.profileImage)
+                        : doctorData.profileImage
                     }
                     alt="Profile"
                     className="image-placeholder"
@@ -167,7 +167,7 @@ function DoctorProfile() {
 
                       const reader = new FileReader();
                       reader.onloadend = () => {
-                        setPatientData((prev) => ({
+                        setDoctorData((prev) => ({
                           ...prev,
                           profileImage: file, // Store File for preview
                         }));
@@ -196,30 +196,30 @@ function DoctorProfile() {
                   {isEditing ? (
                     <input
                       type="text"
-                      value={patientData.name}
+                      value={doctorData.name}
                       onChange={(e) =>
-                        setPatientData({
-                          ...patientData,
+                        setDoctorData({
+                          ...doctorData,
                           name: e.target.value,
                         })
                       }
                     />
                   ) : (
-                    <input disabled value={patientData.name} />
+                    <input disabled value={doctorData.name} />
                   )}
 
                   <label>National ID:</label>
-                  <input disabled value={patientData.nationalID} />
+                  <input disabled value={doctorData.nationalID} />
                 </div>
 
                 <div className="row">
                   <label>Gender:</label>
                   {isEditing ? (
                     <select
-                      value={patientData.gender}
+                      value={doctorData.gender}
                       onChange={(e) =>
-                        setPatientData({
-                          ...patientData,
+                        setDoctorData({
+                          ...doctorData,
                           gender: e.target.value,
                         })
                       }
@@ -237,16 +237,16 @@ function DoctorProfile() {
                       <option value="Female">Female</option>
                     </select>
                   ) : (
-                    <input disabled value={patientData.gender} />
+                    <input disabled value={doctorData.gender} />
                   )}
 
                   <label>Department:</label>
                   {isEditing ? (
                     <select
-                      value={patientData.department}
+                      value={doctorData.department}
                       onChange={(e) =>
-                        setPatientData({
-                          ...patientData,
+                        setDoctorData({
+                          ...doctorData,
                           department: e.target.value,
                         })
                       }
@@ -275,13 +275,13 @@ function DoctorProfile() {
                       <option value="Urology">Urology</option>
                     </select>
                   ) : (
-                    <input disabled value={patientData.department} />
+                    <input disabled value={doctorData.department} />
                   )}
                 </div>
 
                 <div className="row">
                   <label>Date of Birth:</label>
-                  <input disabled value={patientData.dateOfBirth} />
+                  <input disabled value={doctorData.dateOfBirth} />
                 </div>
               </div>
             </section>
@@ -295,22 +295,22 @@ function DoctorProfile() {
                 {isEditing ? (
                   <input
                     type="text"
-                    value={patientData.phoneNumber}
+                    value={doctorData.phoneNumber}
                     onChange={(e) =>
-                      setPatientData({
-                        ...patientData,
+                      setDoctorData({
+                        ...doctorData,
                         phoneNumber: e.target.value,
                       })
                     }
                   />
                 ) : (
-                  <input disabled value={patientData.phoneNumber} />
+                  <input disabled value={doctorData.phoneNumber} />
                 )}
               </div>
 
               <div className="row">
                 <label>Email address:</label>
-                <input disabled value={patientData.emailAddress} />
+                <input disabled value={doctorData.emailAddress} />
               </div>
 
               <div className="row">
@@ -318,16 +318,16 @@ function DoctorProfile() {
                 {isEditing ? (
                   <input
                     type="text"
-                    value={patientData.address}
+                    value={doctorData.address}
                     onChange={(e) =>
-                      setPatientData({
-                        ...patientData,
+                      setDoctorData({
+                        ...doctorData,
                         address: e.target.value,
                       })
                     }
                   />
                 ) : (
-                  <input disabled value={patientData.address} />
+                  <input disabled value={doctorData.address} />
                 )}
                 <button className="edit-button" onClick={HandleEdit}>
                   {isEditing ? "Save Changes" : "Edit profile"}

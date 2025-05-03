@@ -1,9 +1,26 @@
-﻿// utils/PrivateRoute.jsx
-import { Outlet, Navigate } from 'react-router-dom';
+﻿import { Outlet, Navigate } from 'react-router-dom';
 
 const PrivateRoute = () => {
-    const userId = localStorage.getItem('userId'); // or use your auth logic
-    return userId ? <Outlet /> : <Navigate to="/patient-profile" />;
+    const userId = localStorage.getItem('userId');
+    const userType = localStorage.getItem('userType');
+
+  
+    if (!userId || !userType) {
+        return <Navigate to="/" />;
+    }
+
+    // If logged in but trying to access wrong profile
+    const currentPath = window.location.pathname;
+    const isDoctorPath = currentPath.startsWith('/doctor-profile');
+    const isPatientPath = currentPath.startsWith('/patient-profile');
+
+    if (userType === 'doctor' && !isDoctorPath) {
+        return <Navigate to="/doctor-profile" />;
+    } else if (userType === 'patient' && !isPatientPath) {
+        return <Navigate to="/patient-profile" />;
+    }
+
+    return <Outlet />;
 };
 
 export default PrivateRoute;

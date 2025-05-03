@@ -77,9 +77,11 @@ static string GetRawSSN(string formattedSSN)
              return Results.Unauthorized();
          }
         
-         string redirectPath = userType.ToLower() == "patient" 
-             ? "/patient-profile" 
-             : "/doctor-profile";
+         string redirectPath = userType.ToLower() switch {
+             "patient" => "/patient-profile",
+             "doctor" => "/doctor-profile",
+             _ => "/" 
+         };
             
          return Results.Ok(new { 
              success = true,
@@ -463,6 +465,166 @@ app.MapPut("/patient-profile", async (HttpRequest request, ILogger<Program> logg
         return Results.Problem("Internal server error");
     }
 });
+
+
+app.MapGet("/doctor-profile", async (HttpRequest request, ILogger<Program> logger) =>
+{
+    // Get user ID from query parameter
+    string userIdParam = request.Query["userId"];
+    if (string.IsNullOrEmpty(userIdParam) || !int.TryParse(userIdParam, out int userId))
+    {
+        return Results.BadRequest("Valid user ID is required");
+    }
+
+    try
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+
+        var cmd = new NpgsqlCommand(
+            @"SELECT 
+        u.id, u.fname, u.lname, u.gender, u.birthdate, u.email, u.address, u.ssn,
+        d.departmentname, u.picture
+      FROM users u
+      JOIN doctordepartment dd ON u.id = dd.did
+      JOIN department d ON d.departmentnumber=dd.dnumber
+      WHERE u.id = @userId", conn);
+        
+        cmd.Parameters.AddWithValue("userId", userId);
+        
+        await using var reader = await cmd.ExecuteReaderAsync();
+        
+        if (!await reader.ReadAsync())
+        {
+            return Results.NotFound("doctor not found");
+        }
+        
+        // Get phone number in a separate query
+        await using var conn2 = new NpgsqlConnection(connectionString);
+        await conn2.OpenAsync();
+        var phoneCmd = new NpgsqlCommand(
+            "SELECT number FROM doctorsphonenumbers WHERE did = @did LIMIT 1", conn2);
+        phoneCmd.Parameters.AddWithValue("did", userId);
+        var phoneNumber = await phoneCmd.ExecuteScalarAsync() as string ?? "";
+
+        // Format the response
+        var profileImage = reader.IsDBNull(9) ? null : Convert.ToBase64String((byte[])reader["picture"]);
+
+        var response = new {
+            id = reader.GetInt32(0),
+            firstName = reader.GetString(1),
+            lastName = reader.GetString(2),
+            name = $"{reader.GetString(1)} {reader.GetString(2)}",
+            gender = reader.GetString(3),
+            birthdate = reader.GetDateTime(4).ToString("yyyy-MM-dd"),
+            email = reader.GetString(5),
+            address = reader.IsDBNull(6) ? "" : reader.GetString(6),
+            ssn = reader.IsDBNull(7) ? "" : reader.GetString(7),
+            department = reader.GetString(8),
+            phoneNumber = phoneNumber,
+            profileImage = profileImage != null ? $"data:image/png;base64,{profileImage}" : null
+        };
+        
+        return Results.Ok(response);
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Error fetching doctor profile");
+        return Results.Problem("Error retrieving doctor data");
+    }
+});
+
+app.MapPut("/doctor-profile", async (HttpRequest request, ILogger<Program> logger) =>
+{
+    try
+    {
+        var form = await request.ReadFromJsonAsync<DoctorProfileUpdateRequest>();
+        if (form == null) return Results.BadRequest("Invalid data");
+
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+        
+        using var transaction = await conn.BeginTransactionAsync();
+        try
+        {
+            // Split name
+            var nameParts = form.Name?.Trim().Split(' ', 2) ?? Array.Empty<string>();
+            var firstName = nameParts.Length > 0 ? nameParts[0] : "";
+            var lastName = nameParts.Length > 1 ? nameParts[1] : "";
+
+            // Update users table
+            var userCmd = new NpgsqlCommand(
+                @"UPDATE users 
+                SET fname = @fname, lname = @lname, gender = @gender, 
+                    address = @address, email = @email, picture = @picture
+                WHERE id = @userId", conn, transaction);
+            
+            // Convert Base64 to byte[]
+            byte[] imageBytes = Array.Empty<byte>();
+            if (!string.IsNullOrEmpty(form.profileImage))
+            {
+                var base64Data = form.profileImage.Split(',').Last();
+                imageBytes = Convert.FromBase64String(base64Data);
+            }
+
+            userCmd.Parameters.AddWithValue("fname", firstName);
+            userCmd.Parameters.AddWithValue("lname", lastName);
+            userCmd.Parameters.AddWithValue("gender", form.Gender);
+            userCmd.Parameters.AddWithValue("address", form.Address);
+            userCmd.Parameters.AddWithValue("email", form.EmailAddress);
+            userCmd.Parameters.AddWithValue("picture", imageBytes);
+            userCmd.Parameters.AddWithValue("userId", form.Id);
+            await userCmd.ExecuteNonQueryAsync();
+
+            // Get department id
+            var deptCmd = new NpgsqlCommand(
+                "SELECT departmentnumber FROM department WHERE departmentname = @name", conn, transaction);
+            deptCmd.Parameters.AddWithValue("name", form.department);
+            var deptIdObj = await deptCmd.ExecuteScalarAsync();
+            if (deptIdObj == null)
+            {
+                await transaction.RollbackAsync();
+                return Results.BadRequest("Invalid department");
+            }
+
+            var deptId = (int)deptIdObj;
+
+            // Insert into doctordepartment
+            var insertDept = new NpgsqlCommand(
+                @"UPDATE doctordepartment SET dnumber=@dnumber where did=@userId ", conn, transaction);
+            insertDept.Parameters.AddWithValue("userId", form.Id);
+            insertDept.Parameters.AddWithValue("dnumber", deptId);
+            await insertDept.ExecuteNonQueryAsync();
+            
+            // Update phone number
+            var phoneCmd = new NpgsqlCommand(
+                @"UPDATE doctorsphonenumbers
+                SET number = @phoneNumber
+                WHERE did = @userId", conn, transaction);
+            
+            phoneCmd.Parameters.AddWithValue("phoneNumber", form.PhoneNumber);
+            phoneCmd.Parameters.AddWithValue("userId", form.Id);
+            await phoneCmd.ExecuteNonQueryAsync();
+
+            await transaction.CommitAsync();
+            return Results.Ok(new { message = "Profile updated successfully" });
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
+            logger.LogError(ex, "Transaction error");
+            return Results.Problem("Database update failed");
+        }
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Global error");
+        return Results.Problem("Internal server error");
+    }
+});
+
+
+
 
 
 app.MapStaticAssets();
