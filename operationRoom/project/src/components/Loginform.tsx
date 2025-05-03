@@ -33,12 +33,6 @@ const LoginForm = () => {
       if (response.data.redirect) {
         navigate(response.data.redirect); 
       }
-    /*  if (response.data.redirect) {
-        navigate(response.data.redirect);
-      } else if (response.data.success) {
-        console.log('Login successful');
-        navigate('/patient-profile');
-      }*/
     } catch (error) {
       if (error.response) {
         if (error.response.data.code === 'INVALID_PASSWORD') {

@@ -1,28 +1,28 @@
 using System.ComponentModel.DataAnnotations;
-using Microsoft.AspNetCore.Identity.Data;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore.Query.Internal;
-using Npgsql;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http.Json;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.Data;
+using Npgsql;
 using operationRoom.Models;
 
+
+var passwordGen = new PasswordHasher<string>();
 var builder = WebApplication.CreateBuilder(args);
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+
 builder.Logging.ClearProviders();
-builder.Logging.AddConsole(); // Add console logging
-builder.Services.Configure<JsonOptions>(options => {
+builder.Logging.AddConsole();
+builder.Services.Configure<JsonOptions>(options =>
+{
     options.SerializerOptions.Converters.Add(new ByteArrayConverter());
 });
 
-
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-var PasswordGen = new PasswordHasher<string>();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("ReactPolicy", policy =>
     {
-        policy.WithOrigins("http://localhost:3000")  
+        policy.WithOrigins("http://localhost:3000")
             .AllowAnyMethod()
             .AllowAnyHeader();
     });
@@ -33,6 +33,7 @@ app.UseCors("ReactPolicy");
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseAuthorization();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -42,7 +43,6 @@ if (!app.Environment.IsDevelopment())
 
 static string GetRawSSN(string formattedSSN)
 {
-    // Remove all non-digit characters
     string digitsOnly = Regex.Replace(formattedSSN, @"\D", "");
     if (digitsOnly.Length > 14)
         digitsOnly = digitsOnly.Substring(0, 14);
@@ -50,52 +50,54 @@ static string GetRawSSN(string formattedSSN)
 }
 
 
- app.MapPost("/login", async (LoginRequest request) =>
- {
-     if (string.IsNullOrEmpty(request.Email) || string.IsNullOrEmpty(request.Password))
-         return Results.BadRequest("Email and password are required");
+app.MapPost("/login", async (LoginRequest request) =>
+{
+    if (string.IsNullOrEmpty(request.Email) || string.IsNullOrEmpty(request.Password))
+        return Results.BadRequest("Email and password are required");
 
-     try
-     {
-         await using var conn = new NpgsqlConnection(connectionString);
-         await conn.OpenAsync();
-         var cmd = new NpgsqlCommand(
-             "SELECT id, email, password, fname, lname, gender, usertype FROM users WHERE email = @email",
-             conn);
-         cmd.Parameters.AddWithValue("email", request.Email);
-         await using var reader = await cmd.ExecuteReaderAsync();
-         if (!await reader.ReadAsync())
-             return Results.Unauthorized();
-            
-         var userId = reader.GetInt32(0);
-         var storedPassword = reader.GetString(2);
-         var userType = reader.GetString(6); 
-         var verifyPassword = PasswordGen.VerifyHashedPassword(null, storedPassword, request.Password);
-        
-         if (verifyPassword != PasswordVerificationResult.Success)
-         {
-             return Results.Unauthorized();
-         }
-        
-         string redirectPath = userType.ToLower() switch {
-             "patient" => "/patient-profile",
-             "doctor" => "/doctor-profile",
-             _ => "/" 
-         };
-            
-         return Results.Ok(new { 
-             success = true,
-             message = "Login successful", 
-             userId = userId,
-             userType = userType,
-             redirect = redirectPath
-         });
-     }
-     catch (Exception ex)
-     {
-         return Results.Problem(ex.Message);
-     }
- });
+    try
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+        var cmd = new NpgsqlCommand(
+            "SELECT id, email, password, fname, lname, gender, usertype FROM users WHERE email = @email",
+            conn);
+        cmd.Parameters.AddWithValue("email", request.Email);
+        await using var reader = await cmd.ExecuteReaderAsync();
+        if (!await reader.ReadAsync())
+            return Results.Unauthorized();
+
+        var userId = reader.GetInt32(0);
+        var storedPassword = reader.GetString(2);
+        var userType = reader.GetString(6);
+        var verifyPassword = passwordGen.VerifyHashedPassword(null, storedPassword, request.Password);
+
+        if (verifyPassword != PasswordVerificationResult.Success)
+        {
+            return Results.Unauthorized();
+        }
+
+        string redirectPath = userType.ToLower() switch
+        {
+            "patient" => "/patient-profile",
+            "doctor" => "/doctor-profile",
+            _ => "/"
+        };
+
+        return Results.Ok(new
+        {
+            success = true,
+            message = "Login successful",
+            userId = userId,
+            userType = userType,
+            redirect = redirectPath
+        });
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(ex.Message);
+    }
+});
 
 app.MapPost("/doctor-register", async (HttpRequest request, ILogger<Program> logger) =>
 {
@@ -118,12 +120,12 @@ app.MapPost("/doctor-register", async (HttpRequest request, ILogger<Program> log
     {
         await using var conn = new NpgsqlConnection(connectionString);
         await conn.OpenAsync();
-        
+
         await using var transaction = await conn.BeginTransactionAsync();
 
-        try 
+        try
         {
-            var securePassword = PasswordGen.HashPassword(null, form.Password); 
+            var securePassword = passwordGen.HashPassword(null, form.Password);
 
             var checkCmd = new NpgsqlCommand(
                 "SELECT 1 FROM users WHERE email = @Email", conn, transaction);
@@ -139,7 +141,7 @@ app.MapPost("/doctor-register", async (HttpRequest request, ILogger<Program> log
                 @"INSERT INTO users (email, password, fname, lname,ssn ,address, gender, birthdate, usertype)
                 VALUES (@email, @password, @fname, @lname, @ssn,@address, @gender, @birthdate, 'doctor')
                 RETURNING id;", conn, transaction);
-            
+
             string rawSSN = GetRawSSN(form.ssn);
             var birthdate = $"{form.BirthYear}-{form.BirthMonth.PadLeft(2, '0')}-{form.BirthDay.PadLeft(2, '0')}";
 
@@ -154,13 +156,10 @@ app.MapPost("/doctor-register", async (HttpRequest request, ILogger<Program> log
 
             var userId = (int)await userCmd.ExecuteScalarAsync();
 
-            // Insert into doctor table
             var doctorCmd = new NpgsqlCommand(
                 @"INSERT INTO doctor (id) VALUES (@id)", conn, transaction);
             doctorCmd.Parameters.AddWithValue("id", userId);
             await doctorCmd.ExecuteNonQueryAsync();
-
-            // Get department id
             var deptCmd = new NpgsqlCommand(
                 "SELECT departmentnumber FROM department WHERE departmentname = @name", conn, transaction);
             deptCmd.Parameters.AddWithValue("name", form.Department);
@@ -172,22 +171,18 @@ app.MapPost("/doctor-register", async (HttpRequest request, ILogger<Program> log
             }
 
             var deptId = (int)deptIdObj;
-
-            // Insert into doctordepartment
             var insertDept = new NpgsqlCommand(
                 @"INSERT INTO doctordepartment (did, dnumber) VALUES (@did, @dnumber)", conn, transaction);
             insertDept.Parameters.AddWithValue("did", userId);
             insertDept.Parameters.AddWithValue("dnumber", deptId);
             await insertDept.ExecuteNonQueryAsync();
 
-            // Insert phone number
             var phoneCmd = new NpgsqlCommand(
                 @"INSERT INTO doctorsphonenumbers (did, number) VALUES (@did, @number)", conn, transaction);
             phoneCmd.Parameters.AddWithValue("did", userId);
             phoneCmd.Parameters.AddWithValue("number", form.PhoneNumber);
             await phoneCmd.ExecuteNonQueryAsync();
 
-            // Only commit transaction if everything succeeded
             await transaction.CommitAsync();
             return Results.Ok(new { message = "Doctor registered successfully!" });
         }
@@ -195,7 +190,7 @@ app.MapPost("/doctor-register", async (HttpRequest request, ILogger<Program> log
         {
             await transaction.RollbackAsync();
             logger.LogError(ex, "Database operation failed during doctor registration");
-            throw; 
+            throw;
         }
     }
     catch (Exception ex)
@@ -226,12 +221,11 @@ app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> lo
     {
         await using var conn = new NpgsqlConnection(connectionString);
         await conn.OpenAsync();
-        
+
         await using var transaction = await conn.BeginTransactionAsync();
 
-        try 
+        try
         {
-            // Check if email already exists before inserting
             var checkCmd = new NpgsqlCommand(
                 "SELECT 1 FROM users WHERE email = @Email", conn, transaction);
             checkCmd.Parameters.AddWithValue("Email", form.Email);
@@ -241,36 +235,33 @@ app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> lo
                 await transaction.RollbackAsync();
                 return Results.Conflict("Email already exists");
             }
-            
-            var securePassword = PasswordGen.HashPassword(null, form.Password);
 
-            // Insert into users table
+            var securePassword = passwordGen.HashPassword(null, form.Password);
+
             var userCmd = new NpgsqlCommand(
                 @"INSERT INTO users 
                     (email, password, fname, lname, ssn,address, gender, birthdate, status, usertype)
                   VALUES 
                     (@email, @password, @fname, @lname, @ssn,@address, @gender, @birthdate, @maritalStatus, 'patient')
                   RETURNING id;",
-                conn, 
+                conn,
                 transaction);
             string rawSSN = GetRawSSN(form.ssn);
 
             userCmd.Parameters.AddWithValue("email", form.Email);
-            userCmd.Parameters.AddWithValue("password", securePassword); 
+            userCmd.Parameters.AddWithValue("password", securePassword);
             userCmd.Parameters.AddWithValue("fname", form.FirstName);
             userCmd.Parameters.AddWithValue("lname", form.LastName);
             userCmd.Parameters.AddWithValue("ssn", rawSSN);
             userCmd.Parameters.AddWithValue("address", form.Address);
             userCmd.Parameters.AddWithValue("gender", form.Gender);
             userCmd.Parameters.AddWithValue("maritalStatus", form.MaritalStatus);
-            
+
             var birthdate = $"{form.BirthYear}-{form.BirthMonth.PadLeft(2, '0')}-{form.BirthDay.PadLeft(2, '0')}";
             userCmd.Parameters.AddWithValue("birthdate", DateTime.Parse(birthdate));
 
-            // Get the new user ID
             var userId = (int)await userCmd.ExecuteScalarAsync();
 
-            // Insert into patient table
             var patientCmd = new NpgsqlCommand(
                 @"INSERT INTO patient (id, chroincdiseases, bloodgroup, insurance) 
                   VALUES (@patientId, @medicalHistory, @bloodGroup, @insurance)",
@@ -280,26 +271,22 @@ app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> lo
             patientCmd.Parameters.AddWithValue("bloodGroup", form.BloodGroup);
             patientCmd.Parameters.AddWithValue("insurance", form.Insurance);
             await patientCmd.ExecuteNonQueryAsync();
-            
-            // Insert into patientphonenumbers table
             var phoneCmd = new NpgsqlCommand(
                 @"INSERT INTO patientphonenumbers (pid, number)
                   VALUES (@userId, @phone)",
                 conn,
                 transaction);
-                
             phoneCmd.Parameters.AddWithValue("userId", userId);
             phoneCmd.Parameters.AddWithValue("phone", form.PhoneNumber);
             await phoneCmd.ExecuteNonQueryAsync();
-
             await transaction.CommitAsync();
-            
-            return Results.Ok(new { 
+            return Results.Ok(new
+            {
                 message = "Patient registered successfully",
                 userId = userId
             });
         }
-        catch (PostgresException ex) when (ex.SqlState == "23505") // Unique violation
+        catch (PostgresException ex) when (ex.SqlState == "23505") 
         {
             await transaction.RollbackAsync();
             return Results.Conflict("Email already exists");
@@ -308,7 +295,7 @@ app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> lo
         {
             await transaction.RollbackAsync();
             logger.LogError(ex, "Database operation failed during patient registration");
-            throw; 
+            throw;
         }
     }
     catch (Exception ex)
@@ -320,7 +307,6 @@ app.MapPost("/patient-register", async (HttpRequest request, ILogger<Program> lo
 
 app.MapGet("/patient-profile", async (HttpRequest request, ILogger<Program> logger) =>
 {
-    // Get user ID from query parameter
     string userIdParam = request.Query["userId"];
     if (string.IsNullOrEmpty(userIdParam) || !int.TryParse(userIdParam, out int userId))
     {
@@ -339,17 +325,16 @@ app.MapGet("/patient-profile", async (HttpRequest request, ILogger<Program> logg
       FROM users u
       JOIN patient p ON u.id = p.id
       WHERE u.id = @userId", conn);
-        
+
         cmd.Parameters.AddWithValue("userId", userId);
-        
+
         await using var reader = await cmd.ExecuteReaderAsync();
-        
+
         if (!await reader.ReadAsync())
         {
             return Results.NotFound("Patient not found");
         }
-        
-        // Get phone number in a separate query
+
         await using var conn2 = new NpgsqlConnection(connectionString);
         await conn2.OpenAsync();
         var phoneCmd = new NpgsqlCommand(
@@ -357,10 +342,10 @@ app.MapGet("/patient-profile", async (HttpRequest request, ILogger<Program> logg
         phoneCmd.Parameters.AddWithValue("pid", userId);
         var phoneNumber = await phoneCmd.ExecuteScalarAsync() as string ?? "";
 
-        // Format the response
         var profileImage = reader.IsDBNull(11) ? null : Convert.ToBase64String((byte[])reader["picture"]);
 
-        var response = new {
+        var response = new
+        {
             id = reader.GetInt32(0),
             firstName = reader.GetString(1),
             lastName = reader.GetString(2),
@@ -376,7 +361,7 @@ app.MapGet("/patient-profile", async (HttpRequest request, ILogger<Program> logg
             phoneNumber = phoneNumber,
             profileImage = profileImage != null ? $"data:image/png;base64,{profileImage}" : null
         };
-        
+
         return Results.Ok(response);
     }
     catch (Exception ex)
@@ -395,23 +380,20 @@ app.MapPut("/patient-profile", async (HttpRequest request, ILogger<Program> logg
 
         await using var conn = new NpgsqlConnection(connectionString);
         await conn.OpenAsync();
-        
+
         using var transaction = await conn.BeginTransactionAsync();
         try
         {
-            // Split name
-            var nameParts = form.Name?.Trim().Split(' ', 2) ?? Array.Empty<string>();
+            var nameParts = form.name?.Trim().Split(' ', 2) ?? Array.Empty<string>();
             var firstName = nameParts.Length > 0 ? nameParts[0] : "";
             var lastName = nameParts.Length > 1 ? nameParts[1] : "";
 
-            // Update users table
             var userCmd = new NpgsqlCommand(
                 @"UPDATE users 
                 SET fname = @fname, lname = @lname, gender = @gender, 
                     address = @address, email = @email, picture = @picture
                 WHERE id = @userId", conn, transaction);
-            
-            // Convert Base64 to byte[]
+
             byte[] imageBytes = Array.Empty<byte>();
             if (!string.IsNullOrEmpty(form.profileImage))
             {
@@ -421,31 +403,29 @@ app.MapPut("/patient-profile", async (HttpRequest request, ILogger<Program> logg
 
             userCmd.Parameters.AddWithValue("fname", firstName);
             userCmd.Parameters.AddWithValue("lname", lastName);
-            userCmd.Parameters.AddWithValue("gender", form.Gender);
-            userCmd.Parameters.AddWithValue("address", form.Address);
-            userCmd.Parameters.AddWithValue("email", form.EmailAddress);
+            userCmd.Parameters.AddWithValue("gender", form.gender);
+            userCmd.Parameters.AddWithValue("address", form.adress);
+            userCmd.Parameters.AddWithValue("email", form.emailAdress);
             userCmd.Parameters.AddWithValue("picture", imageBytes);
             userCmd.Parameters.AddWithValue("userId", form.Id);
             await userCmd.ExecuteNonQueryAsync();
 
-            // Update patient table
             var patientCmd = new NpgsqlCommand(
                 @"UPDATE patient
                 SET bloodgroup = @bloodGroup, insurance = @insurance
                 WHERE id = @userId", conn, transaction);
-            
-            patientCmd.Parameters.AddWithValue("bloodGroup", form.BloodGroup);
-            patientCmd.Parameters.AddWithValue("insurance", form.Insurance);
+
+            patientCmd.Parameters.AddWithValue("bloodGroup", form.bloodGroup);
+            patientCmd.Parameters.AddWithValue("insurance", form.insurance);
             patientCmd.Parameters.AddWithValue("userId", form.Id);
             await patientCmd.ExecuteNonQueryAsync();
 
-            // Update phone number
             var phoneCmd = new NpgsqlCommand(
                 @"UPDATE patientphonenumbers
                 SET number = @phoneNumber
                 WHERE pid = @userId", conn, transaction);
-            
-            phoneCmd.Parameters.AddWithValue("phoneNumber", form.PhoneNumber);
+
+            phoneCmd.Parameters.AddWithValue("phoneNumber", form.phoneNumber);
             phoneCmd.Parameters.AddWithValue("userId", form.Id);
             await phoneCmd.ExecuteNonQueryAsync();
 
@@ -469,7 +449,6 @@ app.MapPut("/patient-profile", async (HttpRequest request, ILogger<Program> logg
 
 app.MapGet("/doctor-profile", async (HttpRequest request, ILogger<Program> logger) =>
 {
-    // Get user ID from query parameter
     string userIdParam = request.Query["userId"];
     if (string.IsNullOrEmpty(userIdParam) || !int.TryParse(userIdParam, out int userId))
     {
@@ -489,17 +468,16 @@ app.MapGet("/doctor-profile", async (HttpRequest request, ILogger<Program> logge
       JOIN doctordepartment dd ON u.id = dd.did
       JOIN department d ON d.departmentnumber=dd.dnumber
       WHERE u.id = @userId", conn);
-        
+
         cmd.Parameters.AddWithValue("userId", userId);
-        
+
         await using var reader = await cmd.ExecuteReaderAsync();
-        
+
         if (!await reader.ReadAsync())
         {
             return Results.NotFound("doctor not found");
         }
-        
-        // Get phone number in a separate query
+
         await using var conn2 = new NpgsqlConnection(connectionString);
         await conn2.OpenAsync();
         var phoneCmd = new NpgsqlCommand(
@@ -507,10 +485,10 @@ app.MapGet("/doctor-profile", async (HttpRequest request, ILogger<Program> logge
         phoneCmd.Parameters.AddWithValue("did", userId);
         var phoneNumber = await phoneCmd.ExecuteScalarAsync() as string ?? "";
 
-        // Format the response
         var profileImage = reader.IsDBNull(9) ? null : Convert.ToBase64String((byte[])reader["picture"]);
 
-        var response = new {
+        var response = new
+        {
             id = reader.GetInt32(0),
             firstName = reader.GetString(1),
             lastName = reader.GetString(2),
@@ -524,7 +502,7 @@ app.MapGet("/doctor-profile", async (HttpRequest request, ILogger<Program> logge
             phoneNumber = phoneNumber,
             profileImage = profileImage != null ? $"data:image/png;base64,{profileImage}" : null
         };
-        
+
         return Results.Ok(response);
     }
     catch (Exception ex)
@@ -543,23 +521,19 @@ app.MapPut("/doctor-profile", async (HttpRequest request, ILogger<Program> logge
 
         await using var conn = new NpgsqlConnection(connectionString);
         await conn.OpenAsync();
-        
+
         using var transaction = await conn.BeginTransactionAsync();
         try
         {
-            // Split name
             var nameParts = form.Name?.Trim().Split(' ', 2) ?? Array.Empty<string>();
             var firstName = nameParts.Length > 0 ? nameParts[0] : "";
             var lastName = nameParts.Length > 1 ? nameParts[1] : "";
-
-            // Update users table
             var userCmd = new NpgsqlCommand(
                 @"UPDATE users 
                 SET fname = @fname, lname = @lname, gender = @gender, 
                     address = @address, email = @email, picture = @picture
                 WHERE id = @userId", conn, transaction);
-            
-            // Convert Base64 to byte[]
+
             byte[] imageBytes = Array.Empty<byte>();
             if (!string.IsNullOrEmpty(form.profileImage))
             {
@@ -576,7 +550,6 @@ app.MapPut("/doctor-profile", async (HttpRequest request, ILogger<Program> logge
             userCmd.Parameters.AddWithValue("userId", form.Id);
             await userCmd.ExecuteNonQueryAsync();
 
-            // Get department id
             var deptCmd = new NpgsqlCommand(
                 "SELECT departmentnumber FROM department WHERE departmentname = @name", conn, transaction);
             deptCmd.Parameters.AddWithValue("name", form.department);
@@ -589,19 +562,17 @@ app.MapPut("/doctor-profile", async (HttpRequest request, ILogger<Program> logge
 
             var deptId = (int)deptIdObj;
 
-            // Insert into doctordepartment
             var insertDept = new NpgsqlCommand(
                 @"UPDATE doctordepartment SET dnumber=@dnumber where did=@userId ", conn, transaction);
             insertDept.Parameters.AddWithValue("userId", form.Id);
             insertDept.Parameters.AddWithValue("dnumber", deptId);
             await insertDept.ExecuteNonQueryAsync();
-            
-            // Update phone number
+
             var phoneCmd = new NpgsqlCommand(
                 @"UPDATE doctorsphonenumbers
                 SET number = @phoneNumber
                 WHERE did = @userId", conn, transaction);
-            
+
             phoneCmd.Parameters.AddWithValue("phoneNumber", form.PhoneNumber);
             phoneCmd.Parameters.AddWithValue("userId", form.Id);
             await phoneCmd.ExecuteNonQueryAsync();
@@ -622,9 +593,6 @@ app.MapPut("/doctor-profile", async (HttpRequest request, ILogger<Program> logge
         return Results.Problem("Internal server error");
     }
 });
-
-
-
 
 
 app.MapStaticAssets();

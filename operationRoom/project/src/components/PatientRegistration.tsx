@@ -47,7 +47,6 @@ const PatientRegistration = () => {
       [name]: value
     });
     
-    // Validate fields only if they've been touched already
     if (touched[name]) {
       validateField(name, value);
     }
@@ -56,17 +55,14 @@ const PatientRegistration = () => {
   const handleBlur = (e) => {
     const { name, value } = e.target;
     
-    // Mark field as touched
     setTouched({
       ...touched,
       [name]: true
     });
     
-    // Validate on blur
     validateField(name, value);
   };
   
-  // Separate validation function
   const validateField = (name, value) => {
     switch (name) {
       case 'password':

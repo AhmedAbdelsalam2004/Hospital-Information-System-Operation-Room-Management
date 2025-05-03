@@ -3372,19 +3372,19 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\a3abd\\.nuget\\packages\\": {}
+    "/home/menna/.nuget/packages/": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\a3abd\\OneDrive\\Desktop\\phase1-database-sbe_database_spring25_team07\\operationRoom\\operationRoom.csproj",
+      "projectUniqueName": "/home/menna/RiderProjects/phase1-database-sbe_database_spring25_team07/operationRoom/operationRoom.csproj",
       "projectName": "operationRoom",
-      "projectPath": "C:\\Users\\a3abd\\OneDrive\\Desktop\\phase1-database-sbe_database_spring25_team07\\operationRoom\\operationRoom.csproj",
-      "packagesPath": "C:\\Users\\a3abd\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\a3abd\\OneDrive\\Desktop\\phase1-database-sbe_database_spring25_team07\\operationRoom\\obj\\",
+      "projectPath": "/home/menna/RiderProjects/phase1-database-sbe_database_spring25_team07/operationRoom/operationRoom.csproj",
+      "packagesPath": "/home/menna/.nuget/packages/",
+      "outputPath": "/home/menna/RiderProjects/phase1-database-sbe_database_spring25_team07/operationRoom/obj/",
       "projectStyle": "PackageReference",
       "configFilePaths": [
-        "C:\\Users\\a3abd\\AppData\\Roaming\\NuGet\\NuGet.Config"
+        "/home/menna/.nuget/NuGet/NuGet.Config"
       ],
       "originalTargetFrameworks": [
         "net9.0"
@@ -3464,7 +3464,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.203/PortableRuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "/usr/share/dotnet/sdk/9.0.203/PortableRuntimeIdentifierGraph.json"
       }
     }
   }

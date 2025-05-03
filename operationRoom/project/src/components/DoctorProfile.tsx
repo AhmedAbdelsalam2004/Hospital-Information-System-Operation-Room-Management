@@ -76,7 +76,6 @@ function DoctorProfile() {
           return;
         }
 
-        // Validate file size
         if (doctorData.profileImage.size > 2 * 1024 * 1024) {
           setError("Image must be smaller than 2MB");
           return;

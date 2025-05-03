@@ -9,7 +9,6 @@ const PrivateRoute = () => {
         return <Navigate to="/login" />;
     }
 
-    // If logged in but trying to access wrong profile
     const currentPath = window.location.pathname;
     const isDoctorPath = currentPath.startsWith('/doctor-profile');
     const isPatientPath = currentPath.startsWith('/patient-profile');

@@ -12,12 +12,11 @@ public class ByteArrayConverter : JsonConverter<byte[]>
         {
             var base64String = reader.GetString();
             if (string.IsNullOrEmpty(base64String)) return Array.Empty<byte>();
-            
-            // Remove data URL prefix if present
+
             var base64Data = base64String.Split(',').Last();
             return Convert.FromBase64String(base64Data);
         }
-        
+
         throw new JsonException();
     }
 
