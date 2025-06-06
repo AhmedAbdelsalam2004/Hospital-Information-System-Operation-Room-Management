@@ -68,6 +68,8 @@ const LoginForm = () => {
       navigate('/patient-register');
     }, 300);
   };
+  
+  
 
   return (
     <div className="login-form">

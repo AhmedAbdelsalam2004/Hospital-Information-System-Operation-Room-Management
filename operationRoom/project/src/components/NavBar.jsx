@@ -79,6 +79,21 @@ function Navbar({ page }) {
             </a>
           </>
         )}
+
+        {page === "admin" && (
+          <>
+            <a href="#" className="active">
+              <CgProfile className="profile-icon" /> Profile
+            </a>
+            <a
+              onClick={handleLogout}
+              className="logout"
+              style={{ cursor: "pointer" }}
+            >
+              <LuLogOut className="logout-icon" /> LogOut
+            </a>
+          </>
+        )}
       </div>
     </nav>
   );

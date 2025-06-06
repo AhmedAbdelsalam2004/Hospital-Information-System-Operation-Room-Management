@@ -21,14 +21,28 @@ function DoctorProfile() {
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
-  const userId = localStorage.getItem("userId") || 1;
+  const userId = localStorage.getItem("viewedUserId") || localStorage.getItem("userId");
+  const isViewedByAdmin = Boolean(localStorage.getItem("viewedUserId"));
+
+  useEffect(() => {
+    return () => {
+      localStorage.removeItem("viewedUserId");
+    };
+  }, []);
 
   const fetchDoctorData = useCallback(async () => {
+    if (!userId) return;
+    
     try {
       setLoading(true);
+      setError(""); // Clear error before fetch
       const response = await axios.get(
         `http://localhost:5267/doctor-profile?userId=${userId}`
       );
+
+      if (!response.data) {
+        throw new Error("No data received");
+      }
 
       setDoctorData({
         name:
@@ -43,11 +57,10 @@ function DoctorProfile() {
         address: response.data.address || "",
         profileImage: response.data.profileImage || null,
       });
-
-      setLoading(false);
     } catch (error) {
       console.error("Error fetching profile data:", error);
       setError("Failed to load profile data. Please try again later.");
+    } finally {
       setLoading(false);
     }
   }, [userId]);
@@ -328,10 +341,12 @@ function DoctorProfile() {
                 ) : (
                   <input disabled value={doctorData.address} />
                 )}
+              </div>
+              {!isViewedByAdmin && (
                 <button className="edit-button" onClick={HandleEdit}>
                   {isEditing ? "Save Changes" : "Edit profile"}
                 </button>
-              </div>
+              )}
             </section>
           </>
         )}
