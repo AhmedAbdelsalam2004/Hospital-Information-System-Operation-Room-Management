@@ -7,7 +7,6 @@ import "./App.css";
 import LogInPage from "./pages/LogInPage";
 import HomePage from "./pages/HomePage";
 import PrivateRoute from "./components/PrivateRoute";
-import AdminProfilePage from "./pages/AdminProfilePage";
 
 function App() {
   return (
@@ -21,7 +20,6 @@ function App() {
         <Route element={<PrivateRoute />}>
         <Route path="/patient-profile" element={<PatientProfilePage />} />
         <Route path="/doctor-profile" element={<DoctorProfilePage />} />
-        <Route path="/admin-profile" element={<AdminProfilePage />} />
         </Route>
       </Routes>
     </Router>

@@ -8,12 +8,14 @@
 | Amira Yasser Mohamed  | 9230248 |
 | Menna Allah khalifa  | 9231071 |
 
+## Phase 1 Overview
 
+In this phase, we focused on:
+
+- Designing the **database schema** for the selected department.
+- Implementing the **login**, **registration**, and **profile** pages for patients.
   
 video: [Database-Team7-Phase 1-video](https://drive.google.com/drive/folders/1Dor6Wa-wTO7PF5oWMS4aLC8ekvAEdTmE?usp=sharing)
-
-Video:  [Database-Team7-Phase 2-video](https://drive.google.com/drive/folders/1J5-mJBQz8UzvY0b-pIpy-7pvYKi1MbDO?usp=drive_link)
-
 
 ## set up 
 
@@ -81,19 +83,6 @@ We used React.js in front to make:
 - **Profile Page** – Displays patient details fetched from the database
 
 ![PatientProfile.png](PatientProfile.png)
-
-
-- **Admin Dashboard:** Shows the Admin's profile details and the statistics of the patients and doctors in the hospital
-
-- **Admin Function:** By searching for their name, the admin can view, edit, and delete the profiles of doctors and patients.
-
-* Admin Account for testing: email: admin@gmail.com   Password: Hearmeroar0#
-
-
-![Admin](https://github.com/user-attachments/assets/79d904e3-612e-4a07-a862-e8751d9bdb18)
-
-
-
 
 ### Relational Model
 

@@ -81,7 +81,6 @@ app.MapPost("/login", async (LoginRequest request) =>
         {
             "patient" => "/patient-profile",
             "doctor" => "/doctor-profile",
-            "admin" => "/admin-profile",
             _ => "/"
         };
 
@@ -377,10 +376,7 @@ app.MapPut("/patient-profile", async (HttpRequest request, ILogger<Program> logg
     try
     {
         var form = await request.ReadFromJsonAsync<PatientProfileUpdateRequest>();
-        if (form == null)
-        {
-            return Results.BadRequest("Invalid request data");
-        }
+        if (form == null) return Results.BadRequest("Invalid data");
 
         await using var conn = new NpgsqlConnection(connectionString);
         await conn.OpenAsync();
@@ -388,83 +384,65 @@ app.MapPut("/patient-profile", async (HttpRequest request, ILogger<Program> logg
         using var transaction = await conn.BeginTransactionAsync();
         try
         {
-            // Update users table
+            var nameParts = form.name?.Trim().Split(' ', 2) ?? Array.Empty<string>();
+            var firstName = nameParts.Length > 0 ? nameParts[0] : "";
+            var lastName = nameParts.Length > 1 ? nameParts[1] : "";
+
             var userCmd = new NpgsqlCommand(
                 @"UPDATE users 
-                SET fname = @firstName,
-                    lname = @lastName,
-                    gender = @gender,
-                    address = @address
+                SET fname = @fname, lname = @lname, gender = @gender, 
+                    address = @address, email = @email, picture = @picture
                 WHERE id = @userId", conn, transaction);
 
-            var nameParts = form.Name.Split(' ');
-            var firstName = nameParts[0];
-            var lastName = nameParts.Length > 1 ? string.Join(" ", nameParts.Skip(1)) : "";
+            byte[] imageBytes = Array.Empty<byte>();
+            if (!string.IsNullOrEmpty(form.profileImage))
+            {
+                var base64Data = form.profileImage.Split(',').Last();
+                imageBytes = Convert.FromBase64String(base64Data);
+            }
 
-            userCmd.Parameters.AddWithValue("firstName", firstName);
-            userCmd.Parameters.AddWithValue("lastName", lastName);
-            userCmd.Parameters.AddWithValue("gender", form.Gender);
-            userCmd.Parameters.AddWithValue("address", form.Address);
+            userCmd.Parameters.AddWithValue("fname", firstName);
+            userCmd.Parameters.AddWithValue("lname", lastName);
+            userCmd.Parameters.AddWithValue("gender", form.gender);
+            userCmd.Parameters.AddWithValue("address", form.address);
+            userCmd.Parameters.AddWithValue("email", form.emailAddress);
+            userCmd.Parameters.AddWithValue("picture", imageBytes);
             userCmd.Parameters.AddWithValue("userId", form.Id);
             await userCmd.ExecuteNonQueryAsync();
 
-            // Update patient table
             var patientCmd = new NpgsqlCommand(
-                @"UPDATE patient 
-                SET bloodgroup = @bloodGroup,
-                    insurance = @insurance,
-                    chroincdiseases = @chronicDiseases
+                @"UPDATE patient
+                SET bloodgroup = @bloodGroup, insurance = @insurance
                 WHERE id = @userId", conn, transaction);
 
-            patientCmd.Parameters.AddWithValue("bloodGroup", form.BloodGroup);
-            patientCmd.Parameters.AddWithValue("insurance", form.Insurance);
-            patientCmd.Parameters.AddWithValue("chronicDiseases", form.ChronicDiseases ?? "");
+            patientCmd.Parameters.AddWithValue("bloodGroup", form.bloodGroup);
+            patientCmd.Parameters.AddWithValue("insurance", form.insurance);
             patientCmd.Parameters.AddWithValue("userId", form.Id);
             await patientCmd.ExecuteNonQueryAsync();
 
-            // Update phone number
             var phoneCmd = new NpgsqlCommand(
                 @"UPDATE patientphonenumbers
                 SET number = @phoneNumber
                 WHERE pid = @userId", conn, transaction);
 
-            phoneCmd.Parameters.AddWithValue("phoneNumber", form.PhoneNumber);
+            phoneCmd.Parameters.AddWithValue("phoneNumber", form.phoneNumber);
             phoneCmd.Parameters.AddWithValue("userId", form.Id);
             await phoneCmd.ExecuteNonQueryAsync();
-
-            // Update profile image if provided
-            if (!string.IsNullOrEmpty(form.ProfileImage))
-            {
-                var imageCmd = new NpgsqlCommand(
-                    @"UPDATE users 
-                    SET picture = @profileImage
-                    WHERE id = @userId", conn, transaction);
-
-                imageCmd.Parameters.AddWithValue("profileImage", Convert.FromBase64String(form.ProfileImage.Split(',')[1]));
-                imageCmd.Parameters.AddWithValue("userId", form.Id);
-                await imageCmd.ExecuteNonQueryAsync();
-            }
 
             await transaction.CommitAsync();
             return Results.Ok(new { message = "Profile updated successfully" });
         }
         catch (Exception ex)
         {
-            try
-            {
-                await transaction.RollbackAsync();
-            }
-            catch (Exception rollbackEx)
-            {
-                logger.LogError(rollbackEx, "Error rolling back transaction");
-            }
-            throw;
+            await transaction.RollbackAsync();
+            logger.LogError(ex, "Transaction error");
+            return Results.Problem("Database update failed");
         }
     }
     catch (Exception ex)
     {
-        logger.LogError(ex, "Error updating patient profile");
-        return Results.Problem("Failed to update profile. Please try again.");
+        logger.LogError(ex, "Global error");
+        return Results.Problem("Internal server error");
     }
 });
 
@@ -616,363 +594,6 @@ app.MapPut("/doctor-profile", async (HttpRequest request, ILogger<Program> logge
     }
 });
 
-app.MapGet("/admin-profile", async (HttpRequest request, ILogger<Program> logger) =>
-{
-    string userIdParam = request.Query["userId"];
-    if (string.IsNullOrEmpty(userIdParam) || !int.TryParse(userIdParam, out int userId))
-    {
-        return Results.BadRequest("Valid user ID is required");
-    }
-
-    try
-    {
-        await using var conn = new NpgsqlConnection(connectionString);
-        await conn.OpenAsync();
-
-        var cmd = new NpgsqlCommand(
-            @"SELECT 
-                u.id, u.fname, u.lname, u.gender, u.birthdate, u.email, u.address, u.ssn, u.picture
-            FROM users u 
-            WHERE u.id = @userId AND u.usertype = 'admin'",
-            conn);
-
-        cmd.Parameters.AddWithValue("userId", userId);
-
-        await using var reader = await cmd.ExecuteReaderAsync();
-        if (!await reader.ReadAsync())
-        {
-            return Results.NotFound("Admin not found");
-        }
-
-        var profileImage = reader.IsDBNull(8) ? null : Convert.ToBase64String((byte[])reader["picture"]);
-
-        var response = new
-        {
-            id = reader.GetInt32(0),
-            firstName = reader.GetString(1),
-            lastName = reader.GetString(2),
-            name = $"{reader.GetString(1)} {reader.GetString(2)}",
-            gender = reader.GetString(3),
-            birthdate = reader.GetDateTime(4).ToString("yyyy-MM-dd"),
-            email = reader.GetString(5),
-            address = reader.IsDBNull(6) ? "" : reader.GetString(6),
-            ssn = reader.IsDBNull(7) ? "" : reader.GetString(7),
-            profileImage = profileImage != null ? $"data:image/png;base64,{profileImage}" : null
-        };
-
-        return Results.Ok(response);
-    }
-    catch (Exception ex)
-    {
-        logger.LogError(ex, "Error fetching admin profile");
-        return Results.Problem("Error retrieving admin data");
-    }
-});
-
-app.MapPut("/admin-profile", async (HttpRequest request, ILogger<Program> logger) =>
-{
-    try
-    {
-        var form = await request.ReadFromJsonAsync<AdminProfileUpdateRequest>();
-        if (form == null) return Results.BadRequest("Invalid data");
-
-        await using var conn = new NpgsqlConnection(connectionString);
-        await conn.OpenAsync();
-
-        using var transaction = await conn.BeginTransactionAsync();
-        try
-        {
-            var nameParts = form.Name?.Trim().Split(' ', 2) ?? Array.Empty<string>();
-            var firstName = nameParts.Length > 0 ? nameParts[0] : "";
-            var lastName = nameParts.Length > 1 ? nameParts[1] : "";
-
-            var userCmd = new NpgsqlCommand(
-                @"UPDATE users 
-                SET fname = @fname, lname = @lname, gender = @gender, 
-                    address = @address, email = @email, picture = @picture
-                WHERE id = @userId AND usertype = 'admin'", conn, transaction);
-
-            byte[] imageBytes = Array.Empty<byte>();
-            if (!string.IsNullOrEmpty(form.ProfileImage))
-            {
-                var base64Data = form.ProfileImage.Split(',').Last();
-                imageBytes = Convert.FromBase64String(base64Data);
-            }
-
-            userCmd.Parameters.AddWithValue("fname", firstName);
-            userCmd.Parameters.AddWithValue("lname", lastName);
-            userCmd.Parameters.AddWithValue("gender", form.Gender);
-            userCmd.Parameters.AddWithValue("address", form.Address);
-            userCmd.Parameters.AddWithValue("email", form.EmailAddress);
-            userCmd.Parameters.AddWithValue("picture", imageBytes);
-            userCmd.Parameters.AddWithValue("userId", form.Id);
-
-            var rowsAffected = await userCmd.ExecuteNonQueryAsync();
-            if (rowsAffected == 0)
-            {
-                await transaction.RollbackAsync();
-                return Results.NotFound("Admin not found");
-            }
-
-            await transaction.CommitAsync();
-            return Results.Ok(new { message = "Profile updated successfully" });
-        }
-        catch (Exception ex)
-        {
-            await transaction.RollbackAsync();
-            logger.LogError(ex, "Transaction error");
-            return Results.Problem("Database update failed");
-        }
-    }
-    catch (Exception ex)
-    {
-        logger.LogError(ex, "Global error");
-        return Results.Problem("Internal server error");
-    }
-});
-
-app.MapGet("/search-users", async (HttpRequest request, ILogger<Program> logger) =>
-{
-    string userType = request.Query["userType"];
-    string name = request.Query["name"];
-
-    if (string.IsNullOrEmpty(userType) || (userType != "patient" && userType != "doctor"))
-        return Results.BadRequest("Invalid user type");
-
-    try
-    {
-        await using var conn = new NpgsqlConnection(connectionString);
-        await conn.OpenAsync();
-
-        var query = @"
-            SELECT u.id, u.email, u.fname, u.lname, u.picture
-            FROM users u
-            WHERE u.usertype = @userType 
-            AND (LOWER(u.fname) LIKE LOWER(@searchTerm) 
-            OR LOWER(u.lname) LIKE LOWER(@searchTerm))";
-
-        var cmd = new NpgsqlCommand(query, conn);
-        cmd.Parameters.AddWithValue("userType", userType);
-        cmd.Parameters.AddWithValue("searchTerm", $"%{name}%");
-
-        await using var reader = await cmd.ExecuteReaderAsync();
-        var results = new List<object>();
-
-        while (await reader.ReadAsync())
-        {
-            var profileImage = reader.IsDBNull(4) ? null : Convert.ToBase64String((byte[])reader["picture"]);
-            
-            results.Add(new
-            {
-                id = reader.GetInt32(0),
-                email = reader.GetString(1),
-                name = $"{reader.GetString(2)} {reader.GetString(3)}",
-                profileImage = profileImage != null ? $"data:image/png;base64,{profileImage}" : null
-            });
-        }
-
-        return Results.Ok(results);
-    }
-    catch (Exception ex)
-    {
-        logger.LogError(ex, "Error searching users");
-        return Results.Problem("Error searching users");
-    }
-});
-
-app.MapDelete("/delete-user", async (HttpRequest request, ILogger<Program> logger) =>
-{
-    string userType = request.Query["userType"];
-    string userIdParam = request.Query["userId"];
-
-    if (string.IsNullOrEmpty(userType) || (userType != "patient" && userType != "doctor"))
-        return Results.BadRequest("Invalid user type");
-
-    if (string.IsNullOrEmpty(userIdParam) || !int.TryParse(userIdParam, out int userId))
-        return Results.BadRequest("Valid user ID is required");
-
-    try
-    {
-        await using var conn = new NpgsqlConnection(connectionString);
-        await conn.OpenAsync();
-
-        await using var transaction = await conn.BeginTransactionAsync();
-
-        try
-        {
-            // First delete from specific type table (patient or doctor)
-            if (userType == "patient")
-            {
-                // Delete from patient phone numbers
-                var phoneCmd = new NpgsqlCommand(
-                    "DELETE FROM patientphonenumbers WHERE pid = @id", conn, transaction);
-                phoneCmd.Parameters.AddWithValue("id", userId);
-                await phoneCmd.ExecuteNonQueryAsync();
-
-                var patientCmd = new NpgsqlCommand(
-                    "DELETE FROM patient WHERE id = @id", conn, transaction);
-                patientCmd.Parameters.AddWithValue("id", userId);
-                await patientCmd.ExecuteNonQueryAsync();
-            }
-            else // doctor
-            {
-                // Delete from doctor's related tables
-                var phoneCmd = new NpgsqlCommand(
-                    "DELETE FROM doctorsphonenumbers WHERE did = @id", conn, transaction);
-                phoneCmd.Parameters.AddWithValue("id", userId);
-                await phoneCmd.ExecuteNonQueryAsync();
-
-                var deptCmd = new NpgsqlCommand(
-                    "DELETE FROM doctordepartment WHERE did = @id", conn, transaction);
-                deptCmd.Parameters.AddWithValue("id", userId);
-                await deptCmd.ExecuteNonQueryAsync();
-
-                var doctorCmd = new NpgsqlCommand(
-                    "DELETE FROM doctor WHERE id = @id", conn, transaction);
-                doctorCmd.Parameters.AddWithValue("id", userId);
-                await doctorCmd.ExecuteNonQueryAsync();
-            }
-
-            // Finally delete from users table
-            var userCmd = new NpgsqlCommand(
-                "DELETE FROM users WHERE id = @id AND usertype = @userType", conn, transaction);
-            userCmd.Parameters.AddWithValue("id", userId);
-            userCmd.Parameters.AddWithValue("userType", userType);
-            var rowsAffected = await userCmd.ExecuteNonQueryAsync();
-
-            if (rowsAffected == 0)
-            {
-                await transaction.RollbackAsync();
-                return Results.NotFound($"{userType} not found");
-            }
-
-            await transaction.CommitAsync();
-            return Results.Ok(new { message = $"{userType} deleted successfully" });
-        }
-        catch (Exception)
-        {
-            await transaction.RollbackAsync();
-            throw;
-        }
-    }
-    catch (Exception ex)
-    {
-        logger.LogError(ex, "Error deleting user");
-        return Results.Problem("Error deleting user");
-    }
-});
-
-app.MapGet("/get-user-redirect", async (HttpRequest request, ILogger<Program> logger) =>
-{
-    string userIdParam = request.Query["userId"];
-    if (string.IsNullOrEmpty(userIdParam) || !int.TryParse(userIdParam, out int userId))
-    {
-        return Results.BadRequest("Valid user ID is required");
-    }
-
-    try
-    {
-        await using var conn = new NpgsqlConnection(connectionString);
-        await conn.OpenAsync();
-        
-        var cmd = new NpgsqlCommand(
-            "SELECT usertype FROM users WHERE id = @userId",
-            conn);
-        
-        cmd.Parameters.AddWithValue("userId", userId);
-        
-        var userType = await cmd.ExecuteScalarAsync() as string;
-        
-        if (string.IsNullOrEmpty(userType))
-            return Results.NotFound("User not found");
-
-        string redirectPath = userType.ToLower() switch
-        {
-            "patient" => "/patient-profile",
-            "doctor" => "/doctor-profile",
-            "admin" => "/admin-profile",
-            _ => "/"
-        };
-
-        return Results.Ok(new { 
-            userType = userType,
-            redirect = redirectPath
-        });
-    }
-    catch (Exception ex)
-    {
-        logger.LogError(ex, "Error getting user redirect info");
-        return Results.Problem("Error retrieving user information");
-    }
-});
-
-app.MapGet("/admin-stats", async (ILogger<Program> logger) =>
-{
-    try
-    {
-        await using var conn = new NpgsqlConnection(connectionString);
-        await conn.OpenAsync();
-
-        // Get doctor statistics
-        var doctorStats = new { total = 0, male = 0, female = 0 };
-        var patientStats = new { total = 0, male = 0, female = 0 };
-
-        // Get doctor statistics
-        using (var doctorCmd = new NpgsqlCommand(
-            @"SELECT 
-                COUNT(*) as total,
-                SUM(CASE WHEN gender = 'male' THEN 1 ELSE 0 END) as male_count,
-                SUM(CASE WHEN gender = 'female' THEN 1 ELSE 0 END) as female_count
-            FROM users 
-            WHERE usertype = 'doctor'",
-            conn))
-        {
-            using var doctorReader = await doctorCmd.ExecuteReaderAsync();
-            if (await doctorReader.ReadAsync())
-            {
-                doctorStats = new
-                {
-                    total = doctorReader.GetInt32(0),
-                    male = doctorReader.GetInt32(1),
-                    female = doctorReader.GetInt32(2)
-                };
-            }
-        }
-
-        // Get patient statistics
-        using (var patientCmd = new NpgsqlCommand(
-            @"SELECT 
-                COUNT(*) as total,
-                SUM(CASE WHEN gender = 'male' THEN 1 ELSE 0 END) as male_count,
-                SUM(CASE WHEN gender = 'female' THEN 1 ELSE 0 END) as female_count
-            FROM users 
-            WHERE usertype = 'patient'",
-            conn))
-        {
-            using var patientReader = await patientCmd.ExecuteReaderAsync();
-            if (await patientReader.ReadAsync())
-            {
-                patientStats = new
-                {
-                    total = patientReader.GetInt32(0),
-                    male = patientReader.GetInt32(1),
-                    female = patientReader.GetInt32(2)
-                };
-            }
-        }
-
-        return Results.Ok(new
-        {
-            doctors = doctorStats,
-            patients = patientStats
-        });
-    }
-    catch (Exception ex)
-    {
-        logger.LogError(ex, "Error fetching admin stats");
-        return Results.Problem("Error retrieving statistics");
-    }
-});
 
 app.MapStaticAssets();
 app.MapControllerRoute(

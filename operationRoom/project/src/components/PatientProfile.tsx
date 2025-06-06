@@ -14,7 +14,6 @@ function PatientProfile() {
     phoneNumber: "",
     emailAddress: "",
     address: "",
-    chronicDiseases: "",
     profileImage: null,
   });
 
@@ -23,28 +22,14 @@ function PatientProfile() {
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
-  const userId = localStorage.getItem("viewedUserId") || localStorage.getItem("userId");
-  const isViewedByAdmin = Boolean(localStorage.getItem("viewedUserId"));
-
-  useEffect(() => {
-    return () => {
-      localStorage.removeItem("viewedUserId");
-    };
-  }, []);
+  const userId = localStorage.getItem("userId") || 1;
 
   const fetchPatientData = useCallback(async () => {
-    if (!userId) return;
-    
     try {
       setLoading(true);
-      setError(""); // Clear error before fetch
       const response = await axios.get(
         `http://localhost:5267/patient-profile?userId=${userId}`
       );
-
-      if (!response.data) {
-        throw new Error("No data received");
-      }
 
       setPatientData({
         name:
@@ -58,13 +43,13 @@ function PatientProfile() {
         phoneNumber: response.data.phoneNumber || "",
         emailAddress: response.data.email || "",
         address: response.data.address || "",
-        chronicDiseases: response.data.chronicDiseases || "",
         profileImage: response.data.profileImage || null,
       });
+
+      setLoading(false);
     } catch (error) {
       console.error("Error fetching profile data:", error);
       setError("Failed to load profile data. Please try again later.");
-    } finally {
       setLoading(false);
     }
   }, [userId]);
@@ -116,8 +101,7 @@ function PatientProfile() {
             PhoneNumber: patientData.phoneNumber,
             EmailAddress: patientData.emailAddress,
             Address: patientData.address,
-            ChronicDiseases: patientData.chronicDiseases,
-            ProfileImage: base64Image
+            ProfileImage: base64Image // Send Base64 string
           }
       );
 
@@ -325,44 +309,6 @@ function PatientProfile() {
                     <input disabled value={patientData.insurance} />
                   )}
                 </div>
-
-                <div className="row">
-                  <label>Chronic Diseases:</label>
-                  {isEditing ? (
-                    <textarea
-                      value={patientData.chronicDiseases}
-                      onChange={(e) =>
-                        setPatientData({
-                          ...patientData,
-                          chronicDiseases: e.target.value,
-                        })
-                      }
-                      placeholder="Enter any chronic diseases..."
-                      rows={3}
-                      style={{
-                        width: "100%",
-                        padding: "8px",
-                        border: "1px solid #e0e0e0",
-                        borderRadius: "4px",
-                        backgroundColor: "white",
-                        resize: "vertical"
-                      }}
-                    />
-                  ) : (
-                    <textarea
-                      disabled
-                      value={patientData.chronicDiseases || "No chronic diseases recorded"}
-                      style={{
-                        width: "100%",
-                        padding: "8px",
-                        border: "1px solid #e0e0e0",
-                        borderRadius: "4px",
-                        backgroundColor: "#f8f9fa",
-                        resize: "vertical"
-                      }}
-                    />
-                  )}
-                </div>
               </div>
             </section>
 
@@ -409,12 +355,10 @@ function PatientProfile() {
                 ) : (
                   <input disabled value={patientData.address} />
                 )}
-              </div>
-              {!isViewedByAdmin && (
                 <button className="edit-button" onClick={HandleEdit}>
                   {isEditing ? "Save Changes" : "Edit profile"}
                 </button>
-              )}
+              </div>
             </section>
           </>
         )}
